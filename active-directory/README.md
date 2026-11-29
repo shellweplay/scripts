@@ -150,3 +150,8 @@ Output is confidential. For machine joins, note that formula-like text is prefix
 ## Manager reference coverage
 
 [Export-SwpADManagerReferenceCoverage.ps1](Export-SwpADManagerReferenceCoverage.ps1) counts nonblank and missing/unreturned manager references among visible user objects. Windows PowerShell 5.1, RSAT and OU/attribute read access required. OneLevel by default; Subtree is explicit. Use `-SearchBase 'OU=Lab,DC=mylab,DC=dev' -Server 'dc01.mylab.dev' -OutputDirectory './Reports'` with an existing folder. Local UTF-8 timestamped CSV: Field, Present, MissingOrNotVisible, Total. No manager resolution or actual manager DNs exported. Presence is not proof of reporting accuracy. Lab validation pending.
+
+
+## November 29 — password age review
+
+[Export-SwpADPasswordAgeReview.ps1](Export-SwpADPasswordAgeReview.ps1) — Counts recorded password-set age in one authorized OU. Windows PowerShell 5.1, RSAT ActiveDirectory and read access. Default 90 elapsed days; zero, older, newer and unknown are separate buckets. No identities or password values exported. Zero does not prove a password was never assigned; age is not inactivity or expiry. Lab validation pending. [Guide](https://shellweplay.vercel.app/scripts/ad-password-age-review).
