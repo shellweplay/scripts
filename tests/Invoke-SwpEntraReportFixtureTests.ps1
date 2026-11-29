@@ -68,7 +68,7 @@ function Assert-SwpRejected {
 try {
     $scripts = @(Get-ChildItem -LiteralPath $SourceDirectory -Filter 'Export-SwpEntra*.ps1' | Where-Object Name -notin @(
         'Export-SwpEntraRecentAppRegistrations.ps1', 'Export-SwpEntraPendingGuestInvitations.ps1'))
-    Assert-SwpEqual $scripts.Count 11 'Number of new standalone script files'
+    Assert-SwpEqual $scripts.Count 12 'Number of new standalone script files'
     foreach ($file in $scripts) {
         $tokens = $null; $errors = $null
         [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors)
@@ -112,6 +112,12 @@ try {
     Invoke-SwpCase GroupExpirationReview groups @{ groupTypes = @() } @{ GroupKind = 'Not Microsoft 365'; ExpiryReview = 'Not applicable' }
     Invoke-SwpCase GroupExpirationReview groups @{} @{ GroupKind = 'Unknown'; ExpiryReview = 'Unknown group type' }
 
+    Invoke-SwpCase DynamicGroupState groups @{ groupTypes = @('DynamicMembership'); membershipRuleProcessingState = 'On' } @{ MembershipMode = 'Dynamic'; ProcessingReview = 'On' }
+    Invoke-SwpCase DynamicGroupState groups @{ groupTypes = @('Unified','DynamicMembership'); membershipRuleProcessingState = 'Paused' } @{ MembershipMode = 'Dynamic'; ProcessingReview = 'Paused' }
+    Invoke-SwpCase DynamicGroupState groups @{ groupTypes = @('DynamicMembership') } @{ MembershipMode = 'Dynamic'; ProcessingReview = 'Not reported or invalid' }
+    Invoke-SwpCase DynamicGroupState groups @{ groupTypes = @() } @{ MembershipMode = 'Assigned'; ProcessingReview = 'Not applicable' }
+    Invoke-SwpCase DynamicGroupState groups @{} @{ MembershipMode = 'Unknown'; ProcessingReview = 'Unknown group type' }
+
     $roster = Join-Path $SourceDirectory 'Export-SwpEntraRosterAccountState.ps1'
     $global:SwpBatchTestFixture = @{ accountEnabled = $true; userType = 'Member' }
     Assert-SwpRejected { & $roster -TenantId $id2 -ObjectId $id -CsvDirectory $out } '*unverified context*' 0
@@ -128,7 +134,7 @@ try {
     $global:SwpBatchTestWrongId = $id2.ToString()
     Assert-SwpRejected { & $roster -TenantId $tenant -ObjectId $id -CsvDirectory $out } '*did not return the expected ID*' 1
 
-    Write-Host 'Entra identity batch: 11 parser checks, 22 report cases, and 6 guarded-failure cases passed; no network.'
+    Write-Host 'Entra identity batch: 12 parser checks, 27 report cases, and 6 guarded-failure cases passed; no network.'
 }
 finally {
     Remove-Item -LiteralPath $out -Recurse -Force

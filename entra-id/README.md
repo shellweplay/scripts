@@ -86,3 +86,8 @@ Live directory validation is pending. Do not infer a complete inventory or use t
 ## Hybrid link coverage
 
 [Export-SwpEntraHybridLinkCoverage.ps1](Export-SwpEntraHybridLinkCoverage.ps1) reads an approved roster of up to 250 unique user GUIDs using PowerShell 7, Microsoft.Graph.Authentication and approved delegated User.Read.All in the intended Global Process-scoped tenant. Supply `-TenantId`, `-ObjectId`, and an existing `-CsvDirectory`. CSV: ObjectId, SyncState, ImmutableIdReview, ReportAsOfUtc. No raw anchor values, no matching or remediation; null does not prove never synced. Lab validation pending. See embedded help for a fictional example.
+
+
+## November 29 — dynamic group state
+
+[Export-SwpEntraDynamicGroupState.ps1](Export-SwpEntraDynamicGroupState.ps1) — Reports dynamic or assigned membership and configured On/Paused processing for up to 250 approved group GUIDs. PowerShell 7, Microsoft.Graph.Authentication, delegated Group.Read.All. No rule text or members requested. Configured state is not proof of successful evaluation or effective access. Lab validation pending. [Guide](https://shellweplay.vercel.app/scripts/entra-dynamic-group-state).

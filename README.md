@@ -101,3 +101,11 @@ No live AD or Splunk validation is claimed. The SPL recipe is not PowerShell.
 - [Entra hybrid link coverage](entra-id/Export-SwpEntraHybridLinkCoverage.ps1): approved roster, sync flag and immutable-ID presence only; no anchor values exported.
 
 Both v1.0.0, Lab validation pending. See category guides and offline fixture suites.
+
+
+## November 29 identity reports
+
+| Script | Purpose | Guide | Validation |
+| --- | --- | --- | --- |
+| [Export-SwpADPasswordAgeReview.ps1](active-directory/Export-SwpADPasswordAgeReview.ps1) | Password age buckets in an authorized OU | [Guide](https://shellweplay.vercel.app/scripts/ad-password-age-review) | Lab validation pending |
+| [Export-SwpEntraDynamicGroupState.ps1](entra-id/Export-SwpEntraDynamicGroupState.ps1) | Dynamic membership processing configuration | [Guide](https://shellweplay.vercel.app/scripts/entra-dynamic-group-state) | Lab validation pending |

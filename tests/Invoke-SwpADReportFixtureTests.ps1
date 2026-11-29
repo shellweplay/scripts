@@ -64,19 +64,19 @@ Export-ModuleMember -Function Get-ADUser, Get-ADGroup
     $global:SwpAdLastQuery = $null
     $global:SwpAdUsers = @(
         [pscustomobject]@{
-            Enabled = $true; whenCreated = $utcNow
+            Enabled = $true; whenCreated = $utcNow; pwdLastSet = 0L
             AccountExpirationDate = $utcNow.AddDays(-1); accountExpires = 12345L
             Manager = 'CN=Never Export'; Department = ' Lab North '; Office = '=1+1'; Title = 'Tech'; Company = 'Lab'
             mail = ' hidden@example.test '; EmployeeID = '-secret1'; employeeType = 'Employee'
         }
         [pscustomobject]@{
-            Enabled = $false; whenCreated = $utcNow.AddYears(-2)
+            Enabled = $false; whenCreated = $utcNow.AddYears(-2); pwdLastSet = $utcNow.AddDays(-120).ToFileTimeUtc()
             AccountExpirationDate = $utcNow.AddDays(2); accountExpires = 12346L
             Department = 'lab north'; Office = 'Annex'; Title = ' '; Company = 'Lab'
             mail = 'HIDDEN@example.test'; EmployeeID = ' -SECRET1 '; employeeType = 'Temp'
         }
         [pscustomobject]@{
-            Enabled = $true; whenCreated = $utcNow.AddDays(70)
+            Enabled = $true; whenCreated = $utcNow.AddDays(70); pwdLastSet = $utcNow.AddDays(-5).ToFileTimeUtc()
             AccountExpirationDate = $utcNow.AddDays(70); accountExpires = 12347L
             Department = 'Another'; Office = '=1+1'; Title = 'Temp'; Company = ' '
             mail = 'else@example.test'; EmployeeID = '001'; employeeType = ' contractor '
@@ -93,7 +93,7 @@ Export-ModuleMember -Function Get-ADUser, Get-ADGroup
         AccountCreationTrend = 6; AccountExpiryBuckets = 5; AccountStateTotals = 3
         DepartmentDistribution = 4; DuplicateEmployeeIdCounts = 1; DuplicateMailCounts = 1
         EmployeeTypeCoverage = 3; GroupDocumentationCoverage = 2; OfficeDistribution = 4
-        ProfileCompleteness = 4; ManagerReferenceCoverage = 1
+        ProfileCompleteness = 4; ManagerReferenceCoverage = 1; PasswordAgeReview = 4
     }
     foreach ($name in ($expected.Keys | Sort-Object)) {
         $fileName = Join-Path $SourceDirectory ('Export-SwpAD' + $name + '.ps1')
@@ -183,6 +183,13 @@ Export-ModuleMember -Function Get-ADUser, Get-ADGroup
                 Assert-Equal $rows[0].Present 1 'Manager present'
                 Assert-Equal $rows[0].MissingOrNotVisible 4 'Manager missing'
                 Assert-Equal $rows[0].Total 5 'Manager population'
+            }
+            'PasswordAgeReview' {
+                Assert-Bucket $rows Bucket Zero 1
+                Assert-Bucket $rows Bucket AtOrAboveThreshold 1
+                Assert-Bucket $rows Bucket BelowThreshold 1
+                Assert-Bucket $rows Bucket Unknown 2
+                Assert-Equal $rows[0].AgeDays 90 'Age threshold'
             }
             'ProfileCompleteness' {
                 $department = $rows | Where-Object Field -eq Department
