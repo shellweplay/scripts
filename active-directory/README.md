@@ -155,3 +155,7 @@ Output is confidential. For machine joins, note that formula-like text is prefix
 ## November 29 — password age review
 
 [Export-SwpADPasswordAgeReview.ps1](Export-SwpADPasswordAgeReview.ps1) — Counts recorded password-set age in one authorized OU. Windows PowerShell 5.1, RSAT ActiveDirectory and read access. Default 90 elapsed days; zero, older, newer and unknown are separate buckets. No identities or password values exported. Zero does not prove a password was never assigned; age is not inactivity or expiry. Lab validation pending. [Guide](https://shellweplay.vercel.app/scripts/ad-password-age-review).
+
+## November 30 — user SPN coverage
+
+[Export-SwpADUserSpnCoverage.ps1](Export-SwpADUserSpnCoverage.ps1) counts visible user objects with SPNs by enabled state in one authorized OU. Windows PowerShell 5.1, RSAT and delegated attribute read access; no SPN strings or names exported. OneLevel default, Subtree explicit. CSV: Bucket, Count, ReportAsOfUtc. Missing or not visible is not proof of absence; SPNs do not establish actual service usage or effective access. Lab validation pending. See embedded help for mylab.dev example.

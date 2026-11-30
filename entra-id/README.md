@@ -91,3 +91,7 @@ Live directory validation is pending. Do not infer a complete inventory or use t
 ## November 29 — dynamic group state
 
 [Export-SwpEntraDynamicGroupState.ps1](Export-SwpEntraDynamicGroupState.ps1) — Reports dynamic or assigned membership and configured On/Paused processing for up to 250 approved group GUIDs. PowerShell 7, Microsoft.Graph.Authentication, delegated Group.Read.All. No rule text or members requested. Configured state is not proof of successful evaluation or effective access. Lab validation pending. [Guide](https://shellweplay.vercel.app/scripts/entra-dynamic-group-state).
+
+## November 30 — application audience review
+
+[Export-SwpEntraAppAudienceReview.ps1](Export-SwpEntraAppAudienceReview.ps1) reads configured signInAudience for 1–250 approved application object IDs in a verified Global Process delegated session. PowerShell 7, Microsoft.Graph.Authentication, approved Application.Read.All. CSV: ObjectId, ApplicationClientId, AppName, ObjectType, SignInAudience, AudienceReview, ReportAsOfUtc. No credentials, tenant-wide discovery or writes. Configuration does not prove effective authorization or actual sign-ins. Lab validation pending. See embedded help for fictional mylab.dev example.
