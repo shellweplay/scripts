@@ -10,7 +10,7 @@ $out = Join-Path ([IO.Path]::GetTempPath()) ("swp-entra-mock-" + [guid]::NewGuid
 [void](New-Item -ItemType Directory -Path $out)
 $global:SwpBatchTestContext = [ordered]@{
     TenantId = $tenant.ToString(); AuthType = 'Delegated'; ContextScope = 'Process'; Environment = 'Global'
-    Scopes = @('User.Read.All', 'User.ReadBasic.All', 'GroupMember.Read.All', 'Group.Read.All'); Account = 'mock@example.invalid'; ClientId = $tenant.ToString()
+    Scopes = @('User.Read.All', 'User.ReadBasic.All', 'GroupMember.Read.All', 'Group.Read.All', 'Application.Read.All'); Account = 'mock@example.invalid'; ClientId = $tenant.ToString()
 }
 $global:SwpBatchTestRequests = [System.Collections.Generic.List[string]]::new()
 $global:SwpBatchTestFixture = @{}
@@ -19,7 +19,7 @@ $global:SwpBatchTestWrongId = ''
 function Get-MgContext { return $global:SwpBatchTestContext }
 function Invoke-MgGraphRequest {
     [CmdletBinding()]param([string]$Method, [string]$Uri, [string]$OutputType)
-    if ($Method -cne 'GET' -or $OutputType -cne 'PSObject' -or $Uri -cnotmatch '^https://graph\.microsoft\.com/v1\.0/(users|groups)/([0-9a-f-]{36})\?\$select=([a-zA-Z,]+)\z') {
+    if ($Method -cne 'GET' -or $OutputType -cne 'PSObject' -or $Uri -cnotmatch '^https://graph\.microsoft\.com/v1\.0/(users|groups|applications)/([0-9a-f-]{36})\?\$select=([a-zA-Z,]+)\z') {
         throw 'Unexpected Graph request from mock.'
     }
     $requestId = $Matches[2]
@@ -29,7 +29,7 @@ function Invoke-MgGraphRequest {
     $response = [ordered]@{ id = $requestId }
     if ($global:SwpBatchTestWrongId) { $response['id'] = $global:SwpBatchTestWrongId }
     foreach ($key in $global:SwpBatchTestFixture.Keys) {
-        if ($key -cnotin $selected) { throw "Missing Graph property in request: $key" }
+        if ($key -cne '@odata.type' -and $key -cnotin $selected) { throw "Missing Graph property in request: $key" }
         $response[$key] = $global:SwpBatchTestFixture[$key]
     }
     return [pscustomobject]$response
@@ -68,7 +68,7 @@ function Assert-SwpRejected {
 try {
     $scripts = @(Get-ChildItem -LiteralPath $SourceDirectory -Filter 'Export-SwpEntra*.ps1' | Where-Object Name -notin @(
         'Export-SwpEntraRecentAppRegistrations.ps1', 'Export-SwpEntraPendingGuestInvitations.ps1'))
-    Assert-SwpEqual $scripts.Count 12 'Number of new standalone script files'
+    Assert-SwpEqual $scripts.Count 13 'Number of new standalone script files'
     foreach ($file in $scripts) {
         $tokens = $null; $errors = $null
         [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors)
@@ -118,6 +118,19 @@ try {
     Invoke-SwpCase DynamicGroupState groups @{ groupTypes = @() } @{ MembershipMode = 'Assigned'; ProcessingReview = 'Not applicable' }
     Invoke-SwpCase DynamicGroupState groups @{} @{ MembershipMode = 'Unknown'; ProcessingReview = 'Unknown group type' }
 
+    Invoke-SwpCase AppAudienceReview applications @{ appId = $id2.ToString(); displayName = '=2+2'; signInAudience = 'AzureADMyOrg' } @{ ApplicationClientId = $id2.ToString(); AppName = "'=2+2"; SignInAudience = 'AzureADMyOrg'; AudienceReview = 'Single tenant'; ObjectType = '' }
+    Invoke-SwpCase AppAudienceReview applications @{ signInAudience = 'AzureADMultipleOrgs' } @{ AudienceReview = 'Multiple organizations' }
+    Invoke-SwpCase AppAudienceReview applications @{ signInAudience = 'AzureADandPersonalMicrosoftAccount' } @{ AudienceReview = 'Organizations and personal' }
+    Invoke-SwpCase AppAudienceReview applications @{ signInAudience = 'PersonalMicrosoftAccount'; '@odata.type' = '#microsoft.graph.agentIdentityBlueprint' } @{ AudienceReview = 'Personal only'; ObjectType = '#microsoft.graph.agentIdentityBlueprint' }
+    Invoke-SwpCase AppAudienceReview applications @{ signInAudience = 'futureValue'; appId = 'invalid' } @{ AudienceReview = 'Unknown'; ApplicationClientId = '' }
+    Invoke-SwpCase AppAudienceReview applications @{} @{ AudienceReview = 'Unknown'; SignInAudience = 'Unknown' }
+    $app = Join-Path $SourceDirectory 'Export-SwpEntraAppAudienceReview.ps1'
+    $global:SwpBatchTestContext['Scopes'] = @('User.Read.All')
+    Assert-SwpRejected { & $app -TenantId $tenant -ObjectId $id -CsvDirectory $out } '*lacks the required delegated scope*' 0
+    $global:SwpBatchTestContext['Scopes'] = @('User.Read.All', 'User.ReadBasic.All', 'GroupMember.Read.All', 'Group.Read.All', 'Application.Read.All')
+    $global:SwpBatchTestFailId = $id2.ToString()
+    Assert-SwpRejected { & $app -TenantId $tenant -ObjectId @($id, $id2) -CsvDirectory $out } '*No partial report was written*' 2
+    $global:SwpBatchTestFailId = ''
     $roster = Join-Path $SourceDirectory 'Export-SwpEntraRosterAccountState.ps1'
     $global:SwpBatchTestFixture = @{ accountEnabled = $true; userType = 'Member' }
     Assert-SwpRejected { & $roster -TenantId $id2 -ObjectId $id -CsvDirectory $out } '*unverified context*' 0
@@ -127,14 +140,14 @@ try {
     $global:SwpBatchTestContext['AuthType'] = 'Delegated'
     $global:SwpBatchTestContext['Scopes'] = @('Group.Read.All')
     Assert-SwpRejected { & $roster -TenantId $tenant -ObjectId $id -CsvDirectory $out } '*lacks the required delegated scope*' 0
-    $global:SwpBatchTestContext['Scopes'] = @('User.Read.All', 'User.ReadBasic.All', 'GroupMember.Read.All', 'Group.Read.All')
+    $global:SwpBatchTestContext['Scopes'] = @('User.Read.All', 'User.ReadBasic.All', 'GroupMember.Read.All', 'Group.Read.All', 'Application.Read.All')
     $global:SwpBatchTestFailId = $id2.ToString()
     Assert-SwpRejected { & $roster -TenantId $tenant -ObjectId @($id, $id2) -CsvDirectory $out } '*No partial report was written*' 2
     $global:SwpBatchTestFailId = ''
     $global:SwpBatchTestWrongId = $id2.ToString()
     Assert-SwpRejected { & $roster -TenantId $tenant -ObjectId $id -CsvDirectory $out } '*did not return the expected ID*' 1
 
-    Write-Host 'Entra identity batch: 12 parser checks, 27 report cases, and 6 guarded-failure cases passed; no network.'
+    Write-Host 'Entra identity batch: parser, report and guarded-failure cases passed; no network.'
 }
 finally {
     Remove-Item -LiteralPath $out -Recurse -Force

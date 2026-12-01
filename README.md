@@ -109,3 +109,10 @@ Both v1.0.0, Lab validation pending. See category guides and offline fixture sui
 | --- | --- | --- | --- |
 | [Export-SwpADPasswordAgeReview.ps1](active-directory/Export-SwpADPasswordAgeReview.ps1) | Password age buckets in an authorized OU | [Guide](https://shellweplay.vercel.app/scripts/ad-password-age-review) | Lab validation pending |
 | [Export-SwpEntraDynamicGroupState.ps1](entra-id/Export-SwpEntraDynamicGroupState.ps1) | Dynamic membership processing configuration | [Guide](https://shellweplay.vercel.app/scripts/entra-dynamic-group-state) | Lab validation pending |
+
+## November 30 identity reports
+
+- [AD user SPN coverage](active-directory/Export-SwpADUserSpnCoverage.ps1): aggregate user SPN presence by enabled state in an authorized OU. [Guide](https://www.shellweplay.com/scripts/ad-user-spn-coverage).
+- [Entra application audience review](entra-id/Export-SwpEntraAppAudienceReview.ps1): configured sign-in audiences for approved application object IDs. [Guide](https://www.shellweplay.com/scripts/entra-app-audience-review).
+
+Both v1.0.0, Lab validation pending. Offline fixtures cover these reports; no live directory access.
