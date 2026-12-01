@@ -213,7 +213,17 @@ Export-ModuleMember -Function Get-ADUser, Get-ADGroup
         Write-Host "PASS $name"
     }
 
-    # December 1: classify suffixes without exporting any UPN values.
+    # December 1: parse and check directory commands before testing classification.
+    $upnPath = Join-Path $SourceDirectory 'Export-SwpADUpnSuffixCoverage.ps1'
+    $tokens = $null; $parseErrors = $null
+    $upnAst = [Management.Automation.Language.Parser]::ParseFile($upnPath, [ref]$tokens, [ref]$parseErrors)
+    Assert-Equal @($parseErrors).Count 0 'UPN parser errors'
+    $upnCommands = @($upnAst.FindAll({
+        param($node)
+        $node -is [Management.Automation.Language.CommandAst] -and $node.GetCommandName() -match '-AD'
+    }, $true) | ForEach-Object { $_.GetCommandName() })
+    Assert-Equal ($upnCommands -join ',') 'Get-ADUser' 'UPN read-only directory commands'
+    # Classify suffixes without exporting any UPN values.
     $global:SwpAdUsers = @(
         [pscustomobject]@{ UserPrincipalName = 'hidden@MYLAB.DEV' }
         [pscustomobject]@{ UserPrincipalName = 'other@elsewhere.test' }
