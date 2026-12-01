@@ -83,11 +83,11 @@ Get-ADUser @query | ForEach-Object {
     if ($null -eq $value -or ($value -is [string] -and [string]::IsNullOrWhiteSpace($value))) {
         $counts.MissingOrNotVisible++
     }
-    elseif ($value -isnot [string] -or $value -notmatch '^[^@\s]+@([^@\s]+)\z') {
-        $counts.UnexpectedShape++
+    elseif ($value -is [string] -and $value -match '^[^@\s]+@([^@\s]+)\z') {
+        if ($Matches[1] -iin $ApprovedSuffix) { $counts.ApprovedSuffix++ }
+        else { $counts.OtherSuffix++ }
     }
-    elseif ($Matches[1] -iin $ApprovedSuffix) { $counts.ApprovedSuffix++ }
-    else { $counts.OtherSuffix++ }
+    else { $counts.UnexpectedShape++ }
 }
 $rows = foreach ($key in $counts.Keys) {
     [pscustomobject]@{ Bucket = $key; Count = $counts[$key]; ReportAsOfUtc = $now.ToString('o') }
