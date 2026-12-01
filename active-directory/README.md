@@ -159,3 +159,7 @@ Output is confidential. For machine joins, note that formula-like text is prefix
 ## November 30 — user SPN coverage
 
 [Export-SwpADUserSpnCoverage.ps1](Export-SwpADUserSpnCoverage.ps1) counts visible user objects with SPNs by enabled state in one authorized OU. Windows PowerShell 5.1, RSAT and delegated attribute read access; no SPN strings or names exported. OneLevel default, Subtree explicit. CSV: Bucket, Count, ReportAsOfUtc. Missing or not visible is not proof of absence; SPNs do not establish actual service usage or effective access. Lab validation pending. See embedded help for mylab.dev example.
+
+## December 1 — UPN suffix coverage
+
+[Export-SwpADUpnSuffixCoverage.ps1](Export-SwpADUpnSuffixCoverage.ps1) counts approved suffix, other suffix, unexpected shape and missing/unreturned UPN values in one authorized OU. Windows PowerShell 5.1, RSAT and read access. Supply `-ApprovedSuffix 'mylab.dev'`, `-SearchBase 'OU=Lab,DC=mylab,DC=dev'` and existing output directory. No names or suffixes exported. Simple shape check only; does not establish valid sign-in, uniqueness or verified domains. Lab validation pending.
