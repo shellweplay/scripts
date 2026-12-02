@@ -68,7 +68,7 @@ function Assert-SwpRejected {
 try {
     $scripts = @(Get-ChildItem -LiteralPath $SourceDirectory -Filter 'Export-SwpEntra*.ps1' | Where-Object Name -notin @(
         'Export-SwpEntraRecentAppRegistrations.ps1', 'Export-SwpEntraPendingGuestInvitations.ps1'))
-    Assert-SwpEqual $scripts.Count 13 'Number of new standalone script files'
+    Assert-SwpEqual $scripts.Count 14 'Number of new standalone script files'
     foreach ($file in $scripts) {
         $tokens = $null; $errors = $null
         [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors)
@@ -124,6 +124,14 @@ try {
     Invoke-SwpCase AppAudienceReview applications @{ signInAudience = 'PersonalMicrosoftAccount'; '@odata.type' = '#microsoft.graph.agentIdentityBlueprint' } @{ AudienceReview = 'Personal only'; ObjectType = '#microsoft.graph.agentIdentityBlueprint' }
     Invoke-SwpCase AppAudienceReview applications @{ signInAudience = 'futureValue'; appId = 'invalid' } @{ AudienceReview = 'Unknown'; ApplicationClientId = '' }
     Invoke-SwpCase AppAudienceReview applications @{} @{ AudienceReview = 'Unknown'; SignInAudience = 'Unknown' }
+    Invoke-SwpCase PasswordTimestampReview users @{ lastPasswordChangeDateTime = [datetimeoffset]::UtcNow.AddDays(-5.5).ToString('o') } @{ TimestampStatus = 'Reported'; AgeDays = 5 }
+    Invoke-SwpCase PasswordTimestampReview users @{} @{ TimestampStatus = 'Not reported'; AgeDays = ''; PasswordTimestampUtc = '' }
+    Invoke-SwpCase PasswordTimestampReview users @{ lastPasswordChangeDateTime = 'bad date' } @{ TimestampStatus = 'Invalid'; AgeDays = '' }
+    Invoke-SwpCase PasswordTimestampReview users @{ lastPasswordChangeDateTime = [datetimeoffset]::UtcNow.AddDays(1).ToString('o') } @{ TimestampStatus = 'Future'; AgeDays = '' }
+    $password = Join-Path $SourceDirectory 'Export-SwpEntraPasswordTimestampReview.ps1'
+    $global:SwpBatchTestFailId = $id2.ToString()
+    Assert-SwpRejected { & $password -TenantId $tenant -ObjectId @($id, $id2) -CsvDirectory $out } '*No partial report was written*' 2
+    $global:SwpBatchTestFailId = ''
     $app = Join-Path $SourceDirectory 'Export-SwpEntraAppAudienceReview.ps1'
     $global:SwpBatchTestContext['Scopes'] = @('User.Read.All')
     Assert-SwpRejected { & $app -TenantId $tenant -ObjectId $id -CsvDirectory $out } '*lacks the required delegated scope*' 0
