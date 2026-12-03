@@ -123,3 +123,10 @@ Both v1.0.0, Lab validation pending. Offline fixtures cover these reports; no li
 - [Entra enterprise application assignment requirement](entra-id/Export-SwpEntraAppAssignmentRequirement.ps1): report the configured assignment-required flag for approved service principal IDs. [Guide](https://www.shellweplay.com/scripts/entra-app-assignment-requirement).
 
 Both v1.0.0, Lab validation pending. Offline fixtures added; no live access.
+
+## December 2 daily reports
+
+- [AD group scope distribution](active-directory/Export-SwpADGroupScopeDistribution.ps1): scoped aggregate counts; no group identities or membership lists.
+- [Entra password timestamp review](entra-id/Export-SwpEntraPasswordTimestampReview.ps1): approved roster of user IDs, selected password creation/change metadata, no credential values.
+
+Both read-only; Lab validation pending.

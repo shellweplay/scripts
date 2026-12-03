@@ -85,15 +85,15 @@ Export-ModuleMember -Function Get-ADUser, Get-ADGroup
         [pscustomobject]@{ accountExpires = 8000L }
     )
     $global:SwpAdGroups = @(
-        [pscustomobject]@{ Description = '=do not write'; ManagedBy = 'CN=Never Export' }
-        [pscustomobject]@{ Description = ' ' }
+        [pscustomobject]@{ Description = '=do not write'; ManagedBy = 'CN=Never Export'; GroupScope = 'Global'; GroupCategory = 'Security' }
+        [pscustomobject]@{ Description = ' '; GroupScope = 'Universal'; GroupCategory = 'Distribution' }
     )
 
     $expected = @{
         AccountCreationTrend = 6; AccountExpiryBuckets = 5; AccountStateTotals = 3
         DepartmentDistribution = 4; DuplicateEmployeeIdCounts = 1; DuplicateMailCounts = 1
         EmployeeTypeCoverage = 3; GroupDocumentationCoverage = 2; OfficeDistribution = 4
-        ProfileCompleteness = 4; ManagerReferenceCoverage = 1; PasswordAgeReview = 4; UserSpnCoverage = 4
+        ProfileCompleteness = 4; ManagerReferenceCoverage = 1; PasswordAgeReview = 4; UserSpnCoverage = 4; GroupScopeDistribution = 12
     }
     foreach ($name in ($expected.Keys | Sort-Object)) {
         $fileName = Join-Path $SourceDirectory ('Export-SwpAD' + $name + '.ps1')
@@ -105,7 +105,7 @@ Export-ModuleMember -Function Get-ADUser, Get-ADGroup
             param($node)
             $node -is [Management.Automation.Language.CommandAst] -and $node.GetCommandName() -match '-AD'
         }, $true) | ForEach-Object { $_.GetCommandName() })
-        $expectedCommand = if ($name -eq 'GroupDocumentationCoverage') { 'Get-ADGroup' } else { 'Get-ADUser' }
+        $expectedCommand = if ($name -in @('GroupDocumentationCoverage','GroupScopeDistribution')) { 'Get-ADGroup' } else { 'Get-ADUser' }
         Assert-Equal ($directoryCommands -join ',') $expectedCommand "$name directory commands"
         $arguments = @{}
         switch ($name) {
@@ -183,6 +183,12 @@ Export-ModuleMember -Function Get-ADUser, Get-ADGroup
                 Assert-Equal $rows[0].Present 1 'Manager present'
                 Assert-Equal $rows[0].MissingOrNotVisible 4 'Manager missing'
                 Assert-Equal $rows[0].Total 5 'Manager population'
+            }
+            'GroupScopeDistribution' {
+                Assert-Equal ($rows | Where-Object { $_.GroupScope -eq 'Global' -and $_.GroupCategory -eq 'Security' }).Count 1 'Global/security count'
+                Assert-Equal ($rows | Where-Object { $_.GroupScope -eq 'Universal' -and $_.GroupCategory -eq 'Distribution' }).Count 1 'Universal/distribution count'
+                Assert-Equal ($rows | Where-Object { $_.GroupScope -eq 'Unknown' -and $_.GroupCategory -eq 'Unknown' }).Count 0 'Unknown count'
+                Assert-Equal ($rows | Measure-Object -Property Count -Sum).Sum 2 'Total groups'
             }
             'UserSpnCoverage' {
                 Assert-Bucket $rows Bucket PresentEnabled 1

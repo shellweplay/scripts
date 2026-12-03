@@ -163,3 +163,7 @@ Output is confidential. For machine joins, note that formula-like text is prefix
 ## December 1 — UPN suffix coverage
 
 [Export-SwpADUpnSuffixCoverage.ps1](Export-SwpADUpnSuffixCoverage.ps1) counts approved suffix, other suffix, unexpected shape and missing/unreturned UPN values in one authorized OU. Windows PowerShell 5.1, RSAT and read access. Supply `-ApprovedSuffix 'mylab.dev'`, `-SearchBase 'OU=Lab,DC=mylab,DC=dev'` and existing output directory. No names or suffixes exported. Simple shape check only; does not establish valid sign-in, uniqueness or verified domains. Lab validation pending.
+
+## December 2 — group scope distribution
+
+[Export-SwpADGroupScopeDistribution.ps1](Export-SwpADGroupScopeDistribution.ps1) counts the 12 combinations of Global, Universal, DomainLocal or Unknown scope and Security, Distribution or Unknown category in an approved OU. Windows PowerShell 5.1 and RSAT ActiveDirectory; delegated OU/groupType reads. CSV: GroupScope, GroupCategory, Count, ReportAsOfUtc. No names or member data; not effective access. Lab validation pending. See embedded help for mylab.dev examples.
