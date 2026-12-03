@@ -96,6 +96,10 @@ Live directory validation is pending. Do not infer a complete inventory or use t
 
 [Export-SwpEntraAppAudienceReview.ps1](Export-SwpEntraAppAudienceReview.ps1) reads configured signInAudience for 1–250 approved application object IDs in a verified Global Process delegated session. PowerShell 7, Microsoft.Graph.Authentication, approved Application.Read.All. CSV: ObjectId, ApplicationClientId, AppName, ObjectType, SignInAudience, AudienceReview, ReportAsOfUtc. No credentials, tenant-wide discovery or writes. Configuration does not prove effective authorization or actual sign-ins. Lab validation pending. See embedded help for fictional mylab.dev example.
 
+## December 1 — enterprise application assignment requirement
+
+[Export-SwpEntraAppAssignmentRequirement.ps1](Export-SwpEntraAppAssignmentRequirement.ps1) reads the configured appRoleAssignmentRequired flag for 1–250 approved service principal object IDs. PowerShell 7, Microsoft.Graph.Authentication, delegated Application.Read.All, matching Global Process context and sufficient visibility. True, False and Unknown are distinct. No assignments or credentials read; configuration is not effective access. Lab validation pending. See embedded fictional mylab.dev example.
+
 ## December 2 — password timestamp review
 
 [Export-SwpEntraPasswordTimestampReview.ps1](Export-SwpEntraPasswordTimestampReview.ps1) reads the Entra password creation/change timestamp for 1–250 approved user IDs, with approved delegated User.Read.All, PowerShell 7 and Microsoft.Graph.Authentication. CSV: ObjectId, PasswordTimestampUtc, AgeDays, TimestampStatus, ReportAsOfUtc. Missing, invalid and future timestamps are not zero age. Not evidence of password expiry, actual authentication, or upstream password age. Lab validation pending. See embedded help for mylab.dev examples.
