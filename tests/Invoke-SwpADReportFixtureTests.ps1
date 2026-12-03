@@ -213,6 +213,41 @@ Export-ModuleMember -Function Get-ADUser, Get-ADGroup
         Write-Host "PASS $name"
     }
 
+    # December 1: parse and check directory commands before testing classification.
+    $upnPath = Join-Path $SourceDirectory 'Export-SwpADUpnSuffixCoverage.ps1'
+    $tokens = $null; $parseErrors = $null
+    $upnAst = [Management.Automation.Language.Parser]::ParseFile($upnPath, [ref]$tokens, [ref]$parseErrors)
+    Assert-Equal @($parseErrors).Count 0 'UPN parser errors'
+    $upnCommands = @($upnAst.FindAll({
+        param($node)
+        $node -is [Management.Automation.Language.CommandAst] -and $node.GetCommandName() -match '-AD'
+    }, $true) | ForEach-Object { $_.GetCommandName() })
+    Assert-Equal ($upnCommands -join ',') 'Get-ADUser' 'UPN read-only directory commands'
+    # Classify suffixes without exporting any UPN values.
+    $global:SwpAdUsers = @(
+        [pscustomobject]@{ UserPrincipalName = 'hidden@MYLAB.DEV' }
+        [pscustomobject]@{ UserPrincipalName = 'other@elsewhere.test' }
+        [pscustomobject]@{ UserPrincipalName = 'broken@@mylab.dev' }
+        [pscustomobject]@{ UserPrincipalName = ' ' }
+        [pscustomobject]@{}
+    )
+    $suffixRows = @(Invoke-Report UpnSuffixCoverage @{ApprovedSuffix = @('mylab.dev')})
+    Assert-Bucket $suffixRows Bucket ApprovedSuffix 1
+    Assert-Bucket $suffixRows Bucket OtherSuffix 1
+    Assert-Bucket $suffixRows Bucket UnexpectedShape 1
+    Assert-Bucket $suffixRows Bucket MissingOrNotVisible 2
+    Assert-Equal ($global:SwpAdLastQuery['Properties'] -join ',') 'userPrincipalName' 'UPN attribute selection'
+    if ((Get-Content -LiteralPath $script:lastFile -Raw) -match 'mylab\.dev|elsewhere\.test|hidden@') { throw 'UPN leaked.' }
+    $suffixBefore = @(Get-ChildItem -LiteralPath $output).Count
+    $global:SwpAdQueryFailure = $true
+    $suffixFailed = $false
+    try { $null = Invoke-Report UpnSuffixCoverage @{ApprovedSuffix = @('mylab.dev')} }
+    catch { if ($_.Exception.Message -ne 'Synthetic directory query failure') { throw }; $suffixFailed = $true }
+    Assert-Equal $suffixFailed $true 'UPN query failure surfaced'
+    Assert-Equal @(Get-ChildItem -LiteralPath $output).Count $suffixBefore 'No partial UPN report'
+    $global:SwpAdQueryFailure = $false
+    Write-Host 'PASS UpnSuffixCoverage'
+
     $before = @(Get-ChildItem -LiteralPath $output).Count
     $global:SwpAdQueryFailure = $true
     $didThrow = $false

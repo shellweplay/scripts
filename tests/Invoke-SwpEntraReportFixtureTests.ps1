@@ -19,7 +19,7 @@ $global:SwpBatchTestWrongId = ''
 function Get-MgContext { return $global:SwpBatchTestContext }
 function Invoke-MgGraphRequest {
     [CmdletBinding()]param([string]$Method, [string]$Uri, [string]$OutputType)
-    if ($Method -cne 'GET' -or $OutputType -cne 'PSObject' -or $Uri -cnotmatch '^https://graph\.microsoft\.com/v1\.0/(users|groups|applications)/([0-9a-f-]{36})\?\$select=([a-zA-Z,]+)\z') {
+    if ($Method -cne 'GET' -or $OutputType -cne 'PSObject' -or $Uri -cnotmatch '^https://graph\.microsoft\.com/v1\.0/(users|groups|applications|servicePrincipals)/([0-9a-f-]{36})\?\$select=([a-zA-Z,]+)\z') {
         throw 'Unexpected Graph request from mock.'
     }
     $requestId = $Matches[2]
@@ -68,7 +68,7 @@ function Assert-SwpRejected {
 try {
     $scripts = @(Get-ChildItem -LiteralPath $SourceDirectory -Filter 'Export-SwpEntra*.ps1' | Where-Object Name -notin @(
         'Export-SwpEntraRecentAppRegistrations.ps1', 'Export-SwpEntraPendingGuestInvitations.ps1'))
-    Assert-SwpEqual $scripts.Count 13 'Number of new standalone script files'
+    Assert-SwpEqual $scripts.Count 14 'Number of new standalone script files'
     foreach ($file in $scripts) {
         $tokens = $null; $errors = $null
         [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors)
@@ -124,6 +124,17 @@ try {
     Invoke-SwpCase AppAudienceReview applications @{ signInAudience = 'PersonalMicrosoftAccount'; '@odata.type' = '#microsoft.graph.agentIdentityBlueprint' } @{ AudienceReview = 'Personal only'; ObjectType = '#microsoft.graph.agentIdentityBlueprint' }
     Invoke-SwpCase AppAudienceReview applications @{ signInAudience = 'futureValue'; appId = 'invalid' } @{ AudienceReview = 'Unknown'; ApplicationClientId = '' }
     Invoke-SwpCase AppAudienceReview applications @{} @{ AudienceReview = 'Unknown'; SignInAudience = 'Unknown' }
+    Invoke-SwpCase AppAssignmentRequirement servicePrincipals @{ appId = $id2.ToString(); displayName = '=2+2'; servicePrincipalType = 'Application'; appRoleAssignmentRequired = $true } @{ AssignmentRequired = 'True'; AppName = "'=2+2"; ServicePrincipalType = 'Application' }
+    Invoke-SwpCase AppAssignmentRequirement servicePrincipals @{ appRoleAssignmentRequired = $false } @{ AssignmentRequired = 'False' }
+    Invoke-SwpCase AppAssignmentRequirement servicePrincipals @{ appRoleAssignmentRequired = 'false' } @{ AssignmentRequired = 'Unknown' }
+    Invoke-SwpCase AppAssignmentRequirement servicePrincipals @{} @{ AssignmentRequired = 'Unknown'; ServicePrincipalType = '' }
+    $assignment = Join-Path $SourceDirectory 'Export-SwpEntraAppAssignmentRequirement.ps1'
+    $global:SwpBatchTestContext['Scopes'] = @('User.Read.All')
+    Assert-SwpRejected { & $assignment -TenantId $tenant -ObjectId $id -CsvDirectory $out } '*lacks the required delegated scope*' 0
+    $global:SwpBatchTestContext['Scopes'] = @('User.Read.All', 'User.ReadBasic.All', 'GroupMember.Read.All', 'Group.Read.All', 'Application.Read.All')
+    $global:SwpBatchTestFailId = $id2.ToString()
+    Assert-SwpRejected { & $assignment -TenantId $tenant -ObjectId @($id, $id2) -CsvDirectory $out } '*No partial report was written*' 2
+    $global:SwpBatchTestFailId = ''
     $app = Join-Path $SourceDirectory 'Export-SwpEntraAppAudienceReview.ps1'
     $global:SwpBatchTestContext['Scopes'] = @('User.Read.All')
     Assert-SwpRejected { & $app -TenantId $tenant -ObjectId $id -CsvDirectory $out } '*lacks the required delegated scope*' 0

@@ -116,3 +116,10 @@ Both v1.0.0, Lab validation pending. See category guides and offline fixture sui
 - [Entra application audience review](entra-id/Export-SwpEntraAppAudienceReview.ps1): configured sign-in audiences for approved application object IDs. [Guide](https://www.shellweplay.com/scripts/entra-app-audience-review).
 
 Both v1.0.0, Lab validation pending. Offline fixtures cover these reports; no live directory access.
+
+## December 1 identity reports
+
+- [AD UPN suffix coverage](active-directory/Export-SwpADUpnSuffixCoverage.ps1): count approved, other, unexpected and missing UPN shapes within an authorized OU; no UPN values exported. [Guide](https://www.shellweplay.com/scripts/ad-upn-suffix-coverage).
+- [Entra enterprise application assignment requirement](entra-id/Export-SwpEntraAppAssignmentRequirement.ps1): report the configured assignment-required flag for approved service principal IDs. [Guide](https://www.shellweplay.com/scripts/entra-app-assignment-requirement).
+
+Both v1.0.0, Lab validation pending. Offline fixtures added; no live access.
