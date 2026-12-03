@@ -68,7 +68,7 @@ function Assert-SwpRejected {
 try {
     $scripts = @(Get-ChildItem -LiteralPath $SourceDirectory -Filter 'Export-SwpEntra*.ps1' | Where-Object Name -notin @(
         'Export-SwpEntraRecentAppRegistrations.ps1', 'Export-SwpEntraPendingGuestInvitations.ps1'))
-    Assert-SwpEqual $scripts.Count 13 'Number of new standalone script files'
+    Assert-SwpEqual $scripts.Count 14 'Number of new standalone script files'
     foreach ($file in $scripts) {
         $tokens = $null; $errors = $null
         [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors)
@@ -118,6 +118,18 @@ try {
     Invoke-SwpCase DynamicGroupState groups @{ groupTypes = @() } @{ MembershipMode = 'Assigned'; ProcessingReview = 'Not applicable' }
     Invoke-SwpCase DynamicGroupState groups @{} @{ MembershipMode = 'Unknown'; ProcessingReview = 'Unknown group type' }
 
+    Invoke-SwpCase UserCreationTimestampReview users @{ createdDateTime = '2020-01-01T02:00:00+02:00' } @{ CreatedDateTimeUtc = '2020-01-01T00:00:00.0000000+00:00'; TimestampStatus = 'Reported'; AccountAgeDays = [long][Math]::Floor(([DateTimeOffset]::UtcNow - [DateTimeOffset]'2020-01-01T00:00:00Z').TotalDays) }
+    Invoke-SwpCase UserCreationTimestampReview users @{} @{ CreatedDateTimeUtc = ''; TimestampStatus = 'MissingOrNotVisible'; AccountAgeDays = '' }
+    Invoke-SwpCase UserCreationTimestampReview users @{ createdDateTime = '2020-01-01T00:00:00' } @{ CreatedDateTimeUtc = ''; TimestampStatus = 'Invalid'; AccountAgeDays = '' }
+    Invoke-SwpCase UserCreationTimestampReview users @{ createdDateTime = '9998-01-01T00:00:00Z' } @{ CreatedDateTimeUtc = '9998-01-01T00:00:00.0000000+00:00'; TimestampStatus = 'Future'; AccountAgeDays = '' }
+    $creation = Join-Path $SourceDirectory 'Export-SwpEntraUserCreationTimestampReview.ps1'
+    $global:SwpBatchTestContext['Scopes'] = @('User.ReadBasic.All')
+    Assert-SwpRejected { & $creation -TenantId $tenant -ObjectId $id -CsvDirectory $out } '*lacks the required delegated scope*' 0
+    $global:SwpBatchTestContext['Scopes'] = @('User.Read.All', 'User.ReadBasic.All', 'GroupMember.Read.All', 'Group.Read.All', 'Application.Read.All')
+    $global:SwpBatchTestFixture = @{ createdDateTime = '2020-01-01T00:00:00Z' }
+    $global:SwpBatchTestFailId = $id2.ToString()
+    Assert-SwpRejected { & $creation -TenantId $tenant -ObjectId @($id, $id2) -CsvDirectory $out } '*No partial report was written*' 2
+    $global:SwpBatchTestFailId = ''
     Invoke-SwpCase AppAudienceReview applications @{ appId = $id2.ToString(); displayName = '=2+2'; signInAudience = 'AzureADMyOrg' } @{ ApplicationClientId = $id2.ToString(); AppName = "'=2+2"; SignInAudience = 'AzureADMyOrg'; AudienceReview = 'Single tenant'; ObjectType = '' }
     Invoke-SwpCase AppAudienceReview applications @{ signInAudience = 'AzureADMultipleOrgs' } @{ AudienceReview = 'Multiple organizations' }
     Invoke-SwpCase AppAudienceReview applications @{ signInAudience = 'AzureADandPersonalMicrosoftAccount' } @{ AudienceReview = 'Organizations and personal' }

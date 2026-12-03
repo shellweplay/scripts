@@ -95,3 +95,7 @@ Live directory validation is pending. Do not infer a complete inventory or use t
 ## November 30 — application audience review
 
 [Export-SwpEntraAppAudienceReview.ps1](Export-SwpEntraAppAudienceReview.ps1) reads configured signInAudience for 1–250 approved application object IDs in a verified Global Process delegated session. PowerShell 7, Microsoft.Graph.Authentication, approved Application.Read.All. CSV: ObjectId, ApplicationClientId, AppName, ObjectType, SignInAudience, AudienceReview, ReportAsOfUtc. No credentials, tenant-wide discovery or writes. Configuration does not prove effective authorization or actual sign-ins. Lab validation pending. See embedded help for fictional mylab.dev example.
+
+## December 3 — user creation timestamp review
+
+[Export-SwpEntraUserCreationTimestampReview.ps1](Export-SwpEntraUserCreationTimestampReview.ps1) reviews recorded Entra creation times for 1–250 approved user GUIDs. PowerShell 7, Microsoft.Graph.Authentication, approved delegated User.Read.All in a matching Global Process session. CSV: ObjectId, CreatedDateTimeUtc, AccountAgeDays, TimestampStatus, ReportAsOfUtc. Missing, invalid and future timestamps do not become zero age. For synced users this is Entra creation, not original AD creation. Lab validation pending. [Guide](https://shellweplay.vercel.app/scripts/entra-user-creation-timestamp-review).
