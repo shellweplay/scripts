@@ -19,7 +19,7 @@ $global:SwpBatchTestWrongId = ''
 function Get-MgContext { return $global:SwpBatchTestContext }
 function Invoke-MgGraphRequest {
     [CmdletBinding()]param([string]$Method, [string]$Uri, [string]$OutputType)
-    if ($Method -cne 'GET' -or $OutputType -cne 'PSObject' -or $Uri -cnotmatch '^https://graph\.microsoft\.com/v1\.0/(users|groups|applications)/([0-9a-f-]{36})\?\$select=([a-zA-Z,]+)\z') {
+    if ($Method -cne 'GET' -or $OutputType -cne 'PSObject' -or $Uri -cnotmatch '^https://graph\.microsoft\.com/v1\.0/(users|groups|applications|servicePrincipals)/([0-9a-f-]{36})\?\$select=([a-zA-Z,]+)\z') {
         throw 'Unexpected Graph request from mock.'
     }
     $requestId = $Matches[2]
@@ -51,6 +51,10 @@ function Invoke-SwpCase {
     if (-not $global:SwpBatchTestRequests[0].Contains("/v1.0/$Resource/")) { throw "Wrong resource in $Report" }
     Assert-SwpEqual $rows[0].ObjectId $id.ToString() "$Report object ID"
     foreach ($key in $Expected.Keys) { Assert-SwpEqual ($rows[0].$key) $Expected[$key] "$Report / $key" }
+    if ($Report -eq 'UserCreationTimestampReview' -and $rows[0].TimestampStatus -eq 'Reported') {
+        $age = [long][Math]::Floor(([DateTimeOffset]$rows[0].ReportAsOfUtc - [DateTimeOffset]$rows[0].CreatedDateTimeUtc).TotalDays)
+        Assert-SwpEqual $rows[0].AccountAgeDays $age 'Creation age from frozen report timestamp'
+    }
     if ($rows[0].ReportAsOfUtc -notmatch '\+00:00$') { throw 'Expected UTC report timestamp.' }
     if ($Report -eq 'HybridLinkCoverage' -and (Get-Content -LiteralPath $summary.CsvPath -Raw) -match 'fictional-anchor') { throw 'Anchor leaked.' }
     Remove-Item -LiteralPath $summary.CsvPath
@@ -68,7 +72,7 @@ function Assert-SwpRejected {
 try {
     $scripts = @(Get-ChildItem -LiteralPath $SourceDirectory -Filter 'Export-SwpEntra*.ps1' | Where-Object Name -notin @(
         'Export-SwpEntraRecentAppRegistrations.ps1', 'Export-SwpEntraPendingGuestInvitations.ps1'))
-    Assert-SwpEqual $scripts.Count 14 'Number of new standalone script files'
+    Assert-SwpEqual $scripts.Count 16 'Number of new standalone script files'
     foreach ($file in $scripts) {
         $tokens = $null; $errors = $null
         [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors)
@@ -118,7 +122,7 @@ try {
     Invoke-SwpCase DynamicGroupState groups @{ groupTypes = @() } @{ MembershipMode = 'Assigned'; ProcessingReview = 'Not applicable' }
     Invoke-SwpCase DynamicGroupState groups @{} @{ MembershipMode = 'Unknown'; ProcessingReview = 'Unknown group type' }
 
-    Invoke-SwpCase UserCreationTimestampReview users @{ createdDateTime = '2020-01-01T02:00:00+02:00' } @{ CreatedDateTimeUtc = '2020-01-01T00:00:00.0000000+00:00'; TimestampStatus = 'Reported'; AccountAgeDays = [long][Math]::Floor(([DateTimeOffset]::UtcNow - [DateTimeOffset]'2020-01-01T00:00:00Z').TotalDays) }
+    Invoke-SwpCase UserCreationTimestampReview users @{ createdDateTime = '2020-01-01T02:00:00+02:00' } @{ CreatedDateTimeUtc = '2020-01-01T00:00:00.0000000+00:00'; TimestampStatus = 'Reported' }
     Invoke-SwpCase UserCreationTimestampReview users @{} @{ CreatedDateTimeUtc = ''; TimestampStatus = 'MissingOrNotVisible'; AccountAgeDays = '' }
     Invoke-SwpCase UserCreationTimestampReview users @{ createdDateTime = '2020-01-01T00:00:00' } @{ CreatedDateTimeUtc = ''; TimestampStatus = 'Invalid'; AccountAgeDays = '' }
     Invoke-SwpCase UserCreationTimestampReview users @{ createdDateTime = '9998-01-01T00:00:00Z' } @{ CreatedDateTimeUtc = '9998-01-01T00:00:00.0000000+00:00'; TimestampStatus = 'Future'; AccountAgeDays = '' }
@@ -136,6 +140,27 @@ try {
     Invoke-SwpCase AppAudienceReview applications @{ signInAudience = 'PersonalMicrosoftAccount'; '@odata.type' = '#microsoft.graph.agentIdentityBlueprint' } @{ AudienceReview = 'Personal only'; ObjectType = '#microsoft.graph.agentIdentityBlueprint' }
     Invoke-SwpCase AppAudienceReview applications @{ signInAudience = 'futureValue'; appId = 'invalid' } @{ AudienceReview = 'Unknown'; ApplicationClientId = '' }
     Invoke-SwpCase AppAudienceReview applications @{} @{ AudienceReview = 'Unknown'; SignInAudience = 'Unknown' }
+    Invoke-SwpCase AppAssignmentRequirement servicePrincipals @{ appId = $id2.ToString(); displayName = '=2+2'; servicePrincipalType = 'Application'; appRoleAssignmentRequired = $true } @{ AssignmentRequired = 'True'; AppName = "'=2+2"; ServicePrincipalType = 'Application' }
+    Invoke-SwpCase AppAssignmentRequirement servicePrincipals @{ appRoleAssignmentRequired = $false } @{ AssignmentRequired = 'False' }
+    Invoke-SwpCase AppAssignmentRequirement servicePrincipals @{ appRoleAssignmentRequired = 'false' } @{ AssignmentRequired = 'Unknown' }
+    Invoke-SwpCase AppAssignmentRequirement servicePrincipals @{} @{ AssignmentRequired = 'Unknown'; ServicePrincipalType = '' }
+    $assignment = Join-Path $SourceDirectory 'Export-SwpEntraAppAssignmentRequirement.ps1'
+    $global:SwpBatchTestContext['Scopes'] = @('User.Read.All')
+    Assert-SwpRejected { & $assignment -TenantId $tenant -ObjectId $id -CsvDirectory $out } '*lacks the required delegated scope*' 0
+    $global:SwpBatchTestContext['Scopes'] = @('User.Read.All', 'User.ReadBasic.All', 'GroupMember.Read.All', 'Group.Read.All', 'Application.Read.All')
+    $global:SwpBatchTestFailId = $id2.ToString()
+    Assert-SwpRejected { & $assignment -TenantId $tenant -ObjectId @($id, $id2) -CsvDirectory $out } '*No partial report was written*' 2
+    $global:SwpBatchTestFailId = ''
+    Invoke-SwpCase PasswordTimestampReview users @{ lastPasswordChangeDateTime = [datetimeoffset]::UtcNow.AddDays(-5.5).ToString('o') } @{ TimestampStatus = 'Reported'; AgeDays = 5 }
+    Invoke-SwpCase PasswordTimestampReview users @{} @{ TimestampStatus = 'Not reported'; AgeDays = ''; PasswordTimestampUtc = '' }
+    Invoke-SwpCase PasswordTimestampReview users @{ lastPasswordChangeDateTime = 'bad date' } @{ TimestampStatus = 'Invalid'; AgeDays = '' }
+    Invoke-SwpCase PasswordTimestampReview users @{ lastPasswordChangeDateTime = [datetimeoffset]::UtcNow.AddDays(1).ToString('o') } @{ TimestampStatus = 'Future'; AgeDays = '' }
+    # Reset the selected-property mock before testing a second-ID provider failure.
+    $global:SwpBatchTestFixture = @{}
+    $password = Join-Path $SourceDirectory 'Export-SwpEntraPasswordTimestampReview.ps1'
+    $global:SwpBatchTestFailId = $id2.ToString()
+    Assert-SwpRejected { & $password -TenantId $tenant -ObjectId @($id, $id2) -CsvDirectory $out } '*No partial report was written*' 2
+    $global:SwpBatchTestFailId = ''
     $app = Join-Path $SourceDirectory 'Export-SwpEntraAppAudienceReview.ps1'
     $global:SwpBatchTestContext['Scopes'] = @('User.Read.All')
     Assert-SwpRejected { & $app -TenantId $tenant -ObjectId $id -CsvDirectory $out } '*lacks the required delegated scope*' 0

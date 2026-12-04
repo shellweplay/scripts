@@ -85,15 +85,15 @@ Export-ModuleMember -Function Get-ADUser, Get-ADGroup
         [pscustomobject]@{ accountExpires = 8000L }
     )
     $global:SwpAdGroups = @(
-        [pscustomobject]@{ Description = '=do not write'; ManagedBy = 'CN=Never Export' }
-        [pscustomobject]@{ Description = ' ' }
+        [pscustomobject]@{ Description = '=do not write'; ManagedBy = 'CN=Never Export'; GroupScope = 'Global'; GroupCategory = 'Security' }
+        [pscustomobject]@{ Description = ' '; GroupScope = 'Universal'; GroupCategory = 'Distribution' }
     )
 
     $expected = @{
         AccountCreationTrend = 6; AccountExpiryBuckets = 5; AccountStateTotals = 3
         DepartmentDistribution = 4; DuplicateEmployeeIdCounts = 1; DuplicateMailCounts = 1
         EmployeeTypeCoverage = 3; GroupDocumentationCoverage = 2; OfficeDistribution = 4
-        ProfileCompleteness = 4; ManagerReferenceCoverage = 1; PasswordAgeReview = 4; UserSpnCoverage = 4; UserSidHistoryCoverage = 4
+        ProfileCompleteness = 4; ManagerReferenceCoverage = 1; PasswordAgeReview = 4; UserSpnCoverage = 4; UserSidHistoryCoverage = 4; GroupScopeDistribution = 12
     }
     foreach ($name in ($expected.Keys | Sort-Object)) {
         $fileName = Join-Path $SourceDirectory ('Export-SwpAD' + $name + '.ps1')
@@ -105,7 +105,7 @@ Export-ModuleMember -Function Get-ADUser, Get-ADGroup
             param($node)
             $node -is [Management.Automation.Language.CommandAst] -and $node.GetCommandName() -match '-AD'
         }, $true) | ForEach-Object { $_.GetCommandName() })
-        $expectedCommand = if ($name -eq 'GroupDocumentationCoverage') { 'Get-ADGroup' } else { 'Get-ADUser' }
+        $expectedCommand = if ($name -in @('GroupDocumentationCoverage','GroupScopeDistribution')) { 'Get-ADGroup' } else { 'Get-ADUser' }
         Assert-Equal ($directoryCommands -join ',') $expectedCommand "$name directory commands"
         $arguments = @{}
         switch ($name) {
@@ -184,6 +184,12 @@ Export-ModuleMember -Function Get-ADUser, Get-ADGroup
                 Assert-Equal $rows[0].MissingOrNotVisible 4 'Manager missing'
                 Assert-Equal $rows[0].Total 5 'Manager population'
             }
+            'GroupScopeDistribution' {
+                Assert-Equal ($rows | Where-Object { $_.GroupScope -eq 'Global' -and $_.GroupCategory -eq 'Security' }).Count 1 'Global/security count'
+                Assert-Equal ($rows | Where-Object { $_.GroupScope -eq 'Universal' -and $_.GroupCategory -eq 'Distribution' }).Count 1 'Universal/distribution count'
+                Assert-Equal ($rows | Where-Object { $_.GroupScope -eq 'Unknown' -and $_.GroupCategory -eq 'Unknown' }).Count 0 'Unknown count'
+                Assert-Equal ($rows | Measure-Object -Property Count -Sum).Sum 2 'Total groups'
+            }
             'UserSidHistoryCoverage' {
                 Assert-Bucket $rows Bucket PresentEnabled 1
                 Assert-Bucket $rows Bucket PresentDisabled 1
@@ -219,6 +225,41 @@ Export-ModuleMember -Function Get-ADUser, Get-ADGroup
         }
         Write-Host "PASS $name"
     }
+
+    # December 1: parse and check directory commands before testing classification.
+    $upnPath = Join-Path $SourceDirectory 'Export-SwpADUpnSuffixCoverage.ps1'
+    $tokens = $null; $parseErrors = $null
+    $upnAst = [Management.Automation.Language.Parser]::ParseFile($upnPath, [ref]$tokens, [ref]$parseErrors)
+    Assert-Equal @($parseErrors).Count 0 'UPN parser errors'
+    $upnCommands = @($upnAst.FindAll({
+        param($node)
+        $node -is [Management.Automation.Language.CommandAst] -and $node.GetCommandName() -match '-AD'
+    }, $true) | ForEach-Object { $_.GetCommandName() })
+    Assert-Equal ($upnCommands -join ',') 'Get-ADUser' 'UPN read-only directory commands'
+    # Classify suffixes without exporting any UPN values.
+    $global:SwpAdUsers = @(
+        [pscustomobject]@{ UserPrincipalName = 'hidden@MYLAB.DEV' }
+        [pscustomobject]@{ UserPrincipalName = 'other@elsewhere.test' }
+        [pscustomobject]@{ UserPrincipalName = 'broken@@mylab.dev' }
+        [pscustomobject]@{ UserPrincipalName = ' ' }
+        [pscustomobject]@{}
+    )
+    $suffixRows = @(Invoke-Report UpnSuffixCoverage @{ApprovedSuffix = @('mylab.dev')})
+    Assert-Bucket $suffixRows Bucket ApprovedSuffix 1
+    Assert-Bucket $suffixRows Bucket OtherSuffix 1
+    Assert-Bucket $suffixRows Bucket UnexpectedShape 1
+    Assert-Bucket $suffixRows Bucket MissingOrNotVisible 2
+    Assert-Equal ($global:SwpAdLastQuery['Properties'] -join ',') 'userPrincipalName' 'UPN attribute selection'
+    if ((Get-Content -LiteralPath $script:lastFile -Raw) -match 'mylab\.dev|elsewhere\.test|hidden@') { throw 'UPN leaked.' }
+    $suffixBefore = @(Get-ChildItem -LiteralPath $output).Count
+    $global:SwpAdQueryFailure = $true
+    $suffixFailed = $false
+    try { $null = Invoke-Report UpnSuffixCoverage @{ApprovedSuffix = @('mylab.dev')} }
+    catch { if ($_.Exception.Message -ne 'Synthetic directory query failure') { throw }; $suffixFailed = $true }
+    Assert-Equal $suffixFailed $true 'UPN query failure surfaced'
+    Assert-Equal @(Get-ChildItem -LiteralPath $output).Count $suffixBefore 'No partial UPN report'
+    $global:SwpAdQueryFailure = $false
+    Write-Host 'PASS UpnSuffixCoverage'
 
     $before = @(Get-ChildItem -LiteralPath $output).Count
     $global:SwpAdQueryFailure = $true
