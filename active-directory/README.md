@@ -167,3 +167,7 @@ Output is confidential. For machine joins, note that formula-like text is prefix
 ## December 2 — group scope distribution
 
 [Export-SwpADGroupScopeDistribution.ps1](Export-SwpADGroupScopeDistribution.ps1) counts the 12 combinations of Global, Universal, DomainLocal or Unknown scope and Security, Distribution or Unknown category in an approved OU. Windows PowerShell 5.1 and RSAT ActiveDirectory; delegated OU/groupType reads. CSV: GroupScope, GroupCategory, Count, ReportAsOfUtc. No names or member data; not effective access. Lab validation pending. See embedded help for mylab.dev examples.
+
+## December 3 — user SID history coverage
+
+[Export-SwpADUserSidHistoryCoverage.ps1](Export-SwpADUserSidHistoryCoverage.ps1) counts users with visible SIDHistory by enabled state. Windows PowerShell 5.1, RSAT and delegated OU/attribute read access. OneLevel by default, Subtree explicit. CSV: Bucket, Count, ReportAsOfUtc. No SID values or identities exported; presence is not proof of effective access or misuse. Lab validation pending. [Guide](https://shellweplay.vercel.app/scripts/ad-user-sid-history-coverage).

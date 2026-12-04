@@ -103,3 +103,7 @@ Live directory validation is pending. Do not infer a complete inventory or use t
 ## December 2 — password timestamp review
 
 [Export-SwpEntraPasswordTimestampReview.ps1](Export-SwpEntraPasswordTimestampReview.ps1) reads the Entra password creation/change timestamp for 1–250 approved user IDs, with approved delegated User.Read.All, PowerShell 7 and Microsoft.Graph.Authentication. CSV: ObjectId, PasswordTimestampUtc, AgeDays, TimestampStatus, ReportAsOfUtc. Missing, invalid and future timestamps are not zero age. Not evidence of password expiry, actual authentication, or upstream password age. Lab validation pending. See embedded help for mylab.dev examples.
+
+## December 3 — user creation timestamp review
+
+[Export-SwpEntraUserCreationTimestampReview.ps1](Export-SwpEntraUserCreationTimestampReview.ps1) reviews recorded Entra creation times for 1–250 approved user GUIDs. PowerShell 7, Microsoft.Graph.Authentication, approved delegated User.Read.All in a matching Global Process session. CSV: ObjectId, CreatedDateTimeUtc, AccountAgeDays, TimestampStatus, ReportAsOfUtc. Missing, invalid and future timestamps do not become zero age. For synced users this is Entra creation, not original AD creation. Lab validation pending. [Guide](https://shellweplay.vercel.app/scripts/entra-user-creation-timestamp-review).

@@ -64,13 +64,13 @@ Export-ModuleMember -Function Get-ADUser, Get-ADGroup
     $global:SwpAdLastQuery = $null
     $global:SwpAdUsers = @(
         [pscustomobject]@{
-            Enabled = $true; servicePrincipalName = @('HTTP/lab.mylab.dev','HOST/lab.mylab.dev'); whenCreated = $utcNow; pwdLastSet = 0L
+            Enabled = $true; sIDHistory = @('S-1-5-21-111-222-333-1001','S-1-5-21-111-222-333-1002'); servicePrincipalName = @('HTTP/lab.mylab.dev','HOST/lab.mylab.dev'); whenCreated = $utcNow; pwdLastSet = 0L
             AccountExpirationDate = $utcNow.AddDays(-1); accountExpires = 12345L
             Manager = 'CN=Never Export'; Department = ' Lab North '; Office = '=1+1'; Title = 'Tech'; Company = 'Lab'
             mail = ' hidden@example.test '; EmployeeID = '-secret1'; employeeType = 'Employee'
         }
         [pscustomobject]@{
-            Enabled = $false; servicePrincipalName = 'HTTP/disabled.mylab.dev'; whenCreated = $utcNow.AddYears(-2); pwdLastSet = $utcNow.AddDays(-120).ToFileTimeUtc()
+            Enabled = $false; sIDHistory = 'S-1-5-21-111-222-333-1003'; servicePrincipalName = 'HTTP/disabled.mylab.dev'; whenCreated = $utcNow.AddYears(-2); pwdLastSet = $utcNow.AddDays(-120).ToFileTimeUtc()
             AccountExpirationDate = $utcNow.AddDays(2); accountExpires = 12346L
             Department = 'lab north'; Office = 'Annex'; Title = ' '; Company = 'Lab'
             mail = 'HIDDEN@example.test'; EmployeeID = ' -SECRET1 '; employeeType = 'Temp'
@@ -81,7 +81,7 @@ Export-ModuleMember -Function Get-ADUser, Get-ADGroup
             Department = 'Another'; Office = '=1+1'; Title = 'Temp'; Company = ' '
             mail = 'else@example.test'; EmployeeID = '001'; employeeType = ' contractor '
         }
-        [pscustomobject]@{ Enabled = $null; servicePrincipalName = @('HTTP/unknown.mylab.dev'); accountExpires = [int64]::MaxValue; Department = ' ' }
+        [pscustomobject]@{ Enabled = $null; sIDHistory = 'S-1-5-21-111-222-333-1004'; servicePrincipalName = @('HTTP/unknown.mylab.dev'); accountExpires = [int64]::MaxValue; Department = ' ' }
         [pscustomobject]@{ accountExpires = 8000L }
     )
     $global:SwpAdGroups = @(
@@ -93,7 +93,7 @@ Export-ModuleMember -Function Get-ADUser, Get-ADGroup
         AccountCreationTrend = 6; AccountExpiryBuckets = 5; AccountStateTotals = 3
         DepartmentDistribution = 4; DuplicateEmployeeIdCounts = 1; DuplicateMailCounts = 1
         EmployeeTypeCoverage = 3; GroupDocumentationCoverage = 2; OfficeDistribution = 4
-        ProfileCompleteness = 4; ManagerReferenceCoverage = 1; PasswordAgeReview = 4; UserSpnCoverage = 4; GroupScopeDistribution = 12
+        ProfileCompleteness = 4; ManagerReferenceCoverage = 1; PasswordAgeReview = 4; UserSpnCoverage = 4; UserSidHistoryCoverage = 4; GroupScopeDistribution = 12
     }
     foreach ($name in ($expected.Keys | Sort-Object)) {
         $fileName = Join-Path $SourceDirectory ('Export-SwpAD' + $name + '.ps1')
@@ -190,6 +190,13 @@ Export-ModuleMember -Function Get-ADUser, Get-ADGroup
                 Assert-Equal ($rows | Where-Object { $_.GroupScope -eq 'Unknown' -and $_.GroupCategory -eq 'Unknown' }).Count 0 'Unknown count'
                 Assert-Equal ($rows | Measure-Object -Property Count -Sum).Sum 2 'Total groups'
             }
+            'UserSidHistoryCoverage' {
+                Assert-Bucket $rows Bucket PresentEnabled 1
+                Assert-Bucket $rows Bucket PresentDisabled 1
+                Assert-Bucket $rows Bucket PresentStateUnknown 1
+                Assert-Bucket $rows Bucket MissingOrNotVisible 2
+                Assert-Equal ($global:SwpAdLastQuery['Properties'] -join ',') 'sIDHistory' 'Explicit SID history selection'
+            }
             'UserSpnCoverage' {
                 Assert-Bucket $rows Bucket PresentEnabled 1
                 Assert-Bucket $rows Bucket PresentDisabled 1
@@ -213,7 +220,7 @@ Export-ModuleMember -Function Get-ADUser, Get-ADGroup
         }
 
         $csvText = Get-Content -LiteralPath $script:lastFile -Raw
-        if ($csvText -match 'HTTP/|HOST/|hidden@example|secret1|CN=Never Export|=do not write|"Another"') {
+        if ($csvText -match 'S-1-5-21-111-222-333|HTTP/|HOST/|hidden@example|secret1|CN=Never Export|=do not write|"Another"') {
             throw "Source attribute leaked in $name."
         }
         Write-Host "PASS $name"
