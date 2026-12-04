@@ -107,3 +107,7 @@ Live directory validation is pending. Do not infer a complete inventory or use t
 ## December 3 — user creation timestamp review
 
 [Export-SwpEntraUserCreationTimestampReview.ps1](Export-SwpEntraUserCreationTimestampReview.ps1) reviews recorded Entra creation times for 1–250 approved user GUIDs. PowerShell 7, Microsoft.Graph.Authentication, approved delegated User.Read.All in a matching Global Process session. CSV: ObjectId, CreatedDateTimeUtc, AccountAgeDays, TimestampStatus, ReportAsOfUtc. Missing, invalid and future timestamps do not become zero age. For synced users this is Entra creation, not original AD creation. Lab validation pending. [Guide](https://shellweplay.vercel.app/scripts/entra-user-creation-timestamp-review).
+
+## December 4 report
+
+- [Export-SwpEntraServicePrincipalAccountState.ps1](Export-SwpEntraServicePrincipalAccountState.ps1) — Review reported enabled state for approved service principal object IDs. [Guide](https://shellweplay.vercel.app/scripts/entra-service-principal-account-state). Lab validation pending.

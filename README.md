@@ -130,3 +130,10 @@ Both v1.0.0, Lab validation pending. Offline fixtures added; no live access.
 - [Entra password timestamp review](entra-id/Export-SwpEntraPasswordTimestampReview.ps1): approved roster of user IDs, selected password creation/change metadata, no credential values.
 
 Both read-only; Lab validation pending.
+
+## December 4 identity reports
+
+- [Export-SwpADPrimaryGroupCoverage.ps1](active-directory/Export-SwpADPrimaryGroupCoverage.ps1) — primary group RID coverage. [Guide](https://shellweplay.vercel.app/scripts/ad-primary-group-coverage).
+- [Export-SwpEntraServicePrincipalAccountState.ps1](entra-id/Export-SwpEntraServicePrincipalAccountState.ps1) — service principal account state. [Guide](https://shellweplay.vercel.app/scripts/entra-service-principal-account-state).
+
+Lab validation pending. Mocked fixture cases added; exact-head CI pending.
