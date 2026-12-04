@@ -80,7 +80,18 @@ Get-ADUser @query | ForEach-Object {
         # Accept a single positive integer RID; reject arrays, booleans and
         # malformed representations instead of coercing them to a valid RID.
         if (($value -is [int] -or $value -is [long] -or $value -is [uint32] -or $value -is [string]) -and
-            [string]$value -cmatch '^[0-9]+ is never written to these reports. The first row is a
+            [string]$value -cmatch '^[0-9]+$' -and [int]::TryParse([string]$value, [ref]$rid) -and $rid -gt 0) {
+            $bucket = if ($rid -eq 513) { 'DomainUsersRid' } else { 'OtherRid' }
+        }
+        else { $bucket = 'Invalid' }
+    }
+    $counts[$bucket]++
+}
+$rows = foreach ($bucket in $buckets) {
+    [pscustomobject]@{ Bucket = $bucket; Count = $counts[$bucket]; ReportAsOfUtc = $now.ToString('o') }
+}
+
+# Text from the directory is never written to these reports. The first row is a
 # fixed header even if this OU contains no visible objects. CreateNew is atomic
 # and never overwrites an existing report. Acquire it before managing cleanup.
 $columns = @('Bucket', 'Count', 'ReportAsOfUtc')
@@ -114,50 +125,4 @@ catch {
     throw
 }
 Write-Host "Visible users: $(($counts.Values | Measure-Object -Sum).Sum); report: $path"
-Get-Item -LiteralPath $path
- -and [int]::TryParse([string]$value, [ref]$rid) -and $rid -gt 0) {
-            $bucket = if ($rid -eq 513) { 'DomainUsersRid' } else { 'OtherRid' }
-        }
-        else { $bucket = 'Invalid' }
-    }
-    $counts[$bucket]++
-}
-$rows = foreach ($bucket in $buckets) {
-    [pscustomobject]@{ Bucket = $bucket; Count = $counts[$bucket]; ReportAsOfUtc = $now.ToString('o') }
-}
-
-# Text from the directory is never written to these reports. The first row is a
-# fixed header even if this OU contains no visible objects. CreateNew is atomic
-# and never overwrites an existing report. Acquire it before managing cleanup.
-$columns = @('GroupScope', 'GroupCategory', 'Count', 'ReportAsOfUtc')
-$header = ($columns | ForEach-Object { '"{0}"' -f $_ }) -join ','
-$stamp = $now.ToString('yyyyMMddTHHmmssfffZ', [System.Globalization.CultureInfo]::InvariantCulture)
-$path = Join-Path -Path $destination.FullName -ChildPath ('Export-SwpADGroupScopeDistribution-{0}.csv' -f $stamp)
-$file = [System.IO.File]::Open($path, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)
-try {
-    try {
-        $writer = [System.IO.StreamWriter]::new($file, [System.Text.UTF8Encoding]::new($true))
-        try {
-            $writer.WriteLine($header)
-            $rows | Select-Object -Property $columns | ConvertTo-Csv -NoTypeInformation |
-                Select-Object -Skip 1 | ForEach-Object { $writer.WriteLine($_) }
-        }
-        finally {
-            $writer.Dispose()
-        }
-    }
-    finally {
-        $file.Dispose()
-    }
-}
-catch {
-    try {
-        [System.IO.File]::Delete($path)
-    }
-    catch {
-        Write-Warning 'Could not remove the incomplete local report.'
-    }
-    throw
-}
-Write-Host "Visible groups: $(($counts.Values | Measure-Object -Sum).Sum); report: $path"
 Get-Item -LiteralPath $path
