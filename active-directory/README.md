@@ -171,3 +171,7 @@ Output is confidential. For machine joins, note that formula-like text is prefix
 ## December 3 — user SID history coverage
 
 [Export-SwpADUserSidHistoryCoverage.ps1](Export-SwpADUserSidHistoryCoverage.ps1) counts users with visible SIDHistory by enabled state. Windows PowerShell 5.1, RSAT and delegated OU/attribute read access. OneLevel by default, Subtree explicit. CSV: Bucket, Count, ReportAsOfUtc. No SID values or identities exported; presence is not proof of effective access or misuse. Lab validation pending. [Guide](https://shellweplay.vercel.app/scripts/ad-user-sid-history-coverage).
+
+## December 4 report
+
+- [Export-SwpADPrimaryGroupCoverage.ps1](Export-SwpADPrimaryGroupCoverage.ps1) — Count visible user primary group RID classifications without exporting account identities. [Guide](https://shellweplay.vercel.app/scripts/ad-primary-group-coverage). Lab validation pending.

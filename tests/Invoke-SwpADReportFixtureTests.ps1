@@ -261,6 +261,38 @@ Export-ModuleMember -Function Get-ADUser, Get-ADGroup
     $global:SwpAdQueryFailure = $false
     Write-Host 'PASS UpnSuffixCoverage'
 
+    # December 4: primary group RID, malformed/missing, and query failure.
+    $global:SwpAdUsers = @(
+        [pscustomobject]@{ primaryGroupID = 513 }
+        [pscustomobject]@{ primaryGroupID = 1234 }
+        [pscustomobject]@{ primaryGroupID = '513' }
+        [pscustomobject]@{ primaryGroupID = $true }
+        [pscustomobject]@{ primaryGroupID = 0 }
+        [pscustomobject]@{ primaryGroupID = $null }
+        [pscustomobject]@{}
+    )
+    $primaryPath = Join-Path $SourceDirectory 'Export-SwpADPrimaryGroupCoverage.ps1'
+    $tokens = $null; $parseErrors = $null
+    $primaryAst = [Management.Automation.Language.Parser]::ParseFile($primaryPath, [ref]$tokens, [ref]$parseErrors)
+    Assert-Equal @($parseErrors).Count 0 'Primary group parser'
+    $cmd = @($primaryAst.FindAll({param($n) $n -is [Management.Automation.Language.CommandAst] -and $n.GetCommandName() -match '-AD'}, $true) | ForEach-Object { $_.GetCommandName() })
+    Assert-Equal ($cmd -join ',') 'Get-ADUser' 'Primary group read only'
+    $primaryRows = @(Invoke-Report PrimaryGroupCoverage)
+    Assert-Bucket $primaryRows Bucket DomainUsersRid 2
+    Assert-Bucket $primaryRows Bucket OtherRid 1
+    Assert-Bucket $primaryRows Bucket Invalid 2
+    Assert-Bucket $primaryRows Bucket MissingOrNotVisible 2
+    Assert-Equal ($global:SwpAdLastQuery['Properties'] -join ',') 'primaryGroupID' 'Primary group select'
+    $primaryBefore = @(Get-ChildItem -LiteralPath $output).Count
+    $global:SwpAdQueryFailure = $true
+    $primaryFailed = $false
+    try { $null = Invoke-Report PrimaryGroupCoverage }
+    catch { if ($_.Exception.Message -ne 'Synthetic directory query failure') { throw }; $primaryFailed = $true }
+    Assert-Equal $primaryFailed $true 'Primary group failure surfaced'
+    Assert-Equal @(Get-ChildItem -LiteralPath $output).Count $primaryBefore 'No partial primary group report'
+    $global:SwpAdQueryFailure = $false
+    Write-Host 'PASS PrimaryGroupCoverage'
+
     $before = @(Get-ChildItem -LiteralPath $output).Count
     $global:SwpAdQueryFailure = $true
     $didThrow = $false

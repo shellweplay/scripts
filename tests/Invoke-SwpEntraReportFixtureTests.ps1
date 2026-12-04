@@ -72,7 +72,7 @@ function Assert-SwpRejected {
 try {
     $scripts = @(Get-ChildItem -LiteralPath $SourceDirectory -Filter 'Export-SwpEntra*.ps1' | Where-Object Name -notin @(
         'Export-SwpEntraRecentAppRegistrations.ps1', 'Export-SwpEntraPendingGuestInvitations.ps1'))
-    Assert-SwpEqual $scripts.Count 16 'Number of new standalone script files'
+    Assert-SwpEqual $scripts.Count 17 'Number of new standalone script files'
     foreach ($file in $scripts) {
         $tokens = $null; $errors = $null
         [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors)
@@ -183,6 +183,20 @@ try {
     $global:SwpBatchTestFailId = ''
     $global:SwpBatchTestWrongId = $id2.ToString()
     Assert-SwpRejected { & $roster -TenantId $tenant -ObjectId $id -CsvDirectory $out } '*did not return the expected ID*' 1
+
+    # December 4: state flag must be boolean, deduplicate and reject failed reads.
+    $global:SwpBatchTestWrongId = ''
+    Invoke-SwpCase ServicePrincipalAccountState servicePrincipals @{ accountEnabled = $true; displayName = '=2+2'; servicePrincipalType = 'Application' } @{ AccountState = 'Enabled'; AppName = "'=2+2"; ServicePrincipalType = 'Application' }
+    Invoke-SwpCase ServicePrincipalAccountState servicePrincipals @{ accountEnabled = $false; servicePrincipalType = 'ManagedIdentity' } @{ AccountState = 'Disabled'; ServicePrincipalType = 'ManagedIdentity' }
+    Invoke-SwpCase ServicePrincipalAccountState servicePrincipals @{ accountEnabled = 'false' } @{ AccountState = 'Unknown' }
+    Invoke-SwpCase ServicePrincipalAccountState servicePrincipals @{} @{ AccountState = 'Unknown' }
+    $sp = Join-Path $SourceDirectory 'Export-SwpEntraServicePrincipalAccountState.ps1'
+    $global:SwpBatchTestContext['Scopes'] = @('User.Read.All')
+    Assert-SwpRejected { & $sp -TenantId $tenant -ObjectId $id -CsvDirectory $out } '*lacks the required delegated scope*' 0
+    $global:SwpBatchTestContext['Scopes'] = @('Application.Read.All')
+    $global:SwpBatchTestFailId = $id2.ToString()
+    Assert-SwpRejected { & $sp -TenantId $tenant -ObjectId @($id, $id2) -CsvDirectory $out } '*No partial report was written*' 2
+    $global:SwpBatchTestFailId = ''
 
     Write-Host 'Entra identity batch: parser, report and guarded-failure cases passed; no network.'
 }
