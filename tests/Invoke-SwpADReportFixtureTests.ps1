@@ -293,6 +293,38 @@ Export-ModuleMember -Function Get-ADUser, Get-ADGroup
     $global:SwpAdQueryFailure = $false
     Write-Host 'PASS PrimaryGroupCoverage'
 
+    # PQ identity: explicit zero, legacy + AES, AES, extra bits, missing and malformed.
+    $global:SwpAdUsers = @(
+        [pscustomobject]@{ 'msDS-SupportedEncryptionTypes' = 0 }
+        [pscustomobject]@{ 'msDS-SupportedEncryptionTypes' = 28; servicePrincipalName = 'HTTP/lab.mylab.dev' }
+        [pscustomobject]@{ 'msDS-SupportedEncryptionTypes' = 24 }
+        [pscustomobject]@{ 'msDS-SupportedEncryptionTypes' = 32 }
+        [pscustomobject]@{ 'msDS-SupportedEncryptionTypes' = $true }
+        [pscustomobject]@{}
+    )
+    $pqc = @(Invoke-Report KerberosEncryptionReview)
+    foreach ($finding in @('ExplicitZero','LegacyConfigured','ConventionalSymmetricConfigured','OtherBitsOnly','Invalid','MissingOrNotVisible')) {
+        Assert-Bucket $pqc Finding $finding 1
+    }
+    $legacy = $pqc | Where-Object Finding -eq LegacyConfigured
+    Assert-Equal $legacy.KnownFlags 'RC4;AES128;AES256' 'Legacy flags'
+    Assert-Equal $legacy.SpnStatus Present 'SPN presence'
+    Assert-Equal ($pqc | Where-Object Finding -eq OtherBitsOnly).OtherBitsHex '0x00000020' 'Preserved extra bits'
+    Assert-Equal ($global:SwpAdLastQuery['Properties'] -join ',') 'msDS-SupportedEncryptionTypes,servicePrincipalName' 'PQC select'
+    $pqcBefore = @(Get-ChildItem -LiteralPath $output).Count
+    $global:SwpAdQueryFailure = $true
+    $pqcFailed = $false
+    try { $null = Invoke-Report KerberosEncryptionReview } catch { if ($_.Exception.Message -ne 'Synthetic directory query failure') { throw }; $pqcFailed = $true }
+    Assert-Equal $pqcFailed $true 'PQC query failure surfaced'
+    Assert-Equal @(Get-ChildItem -LiteralPath $output).Count $pqcBefore 'No partial PQC report'
+    $global:SwpAdQueryFailure = $false
+    $tokens = $null; $parseErrors = $null
+    $pqcAst = [Management.Automation.Language.Parser]::ParseFile((Join-Path $SourceDirectory 'Export-SwpADKerberosEncryptionReview.ps1'), [ref]$tokens, [ref]$parseErrors)
+    Assert-Equal @($parseErrors).Count 0 'PQC AD parser'
+    $cmd = @($pqcAst.FindAll({param($n) $n -is [Management.Automation.Language.CommandAst] -and $n.GetCommandName() -match '-AD'}, $true) | ForEach-Object { $_.GetCommandName() })
+    Assert-Equal ($cmd -join ',') 'Get-ADUser' 'PQC AD read-only'
+    Write-Host 'PASS KerberosEncryptionReview'
+
     $before = @(Get-ChildItem -LiteralPath $output).Count
     $global:SwpAdQueryFailure = $true
     $didThrow = $false

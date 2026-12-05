@@ -111,3 +111,7 @@ Live directory validation is pending. Do not infer a complete inventory or use t
 ## December 4 report
 
 - [Export-SwpEntraServicePrincipalAccountState.ps1](Export-SwpEntraServicePrincipalAccountState.ps1) — Review reported enabled state for approved service principal object IDs. [Guide](https://shellweplay.vercel.app/scripts/entra-service-principal-account-state). Lab validation pending.
+
+## Post-Quantum Identity Readiness
+
+[Application public certificate cryptography review](Export-SwpEntraAppCertificateCryptoReview.ps1): approved application object GUIDs; parse available public certificates in memory to identify algorithms, not expiry-window or creation-window inventory. PowerShell 7, delegated Application.Read.All, no tenant enumeration or credential secret export. Lab validation pending.
