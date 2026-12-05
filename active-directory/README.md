@@ -175,3 +175,7 @@ Output is confidential. For machine joins, note that formula-like text is prefix
 ## December 4 report
 
 - [Export-SwpADPrimaryGroupCoverage.ps1](Export-SwpADPrimaryGroupCoverage.ps1) — Count visible user primary group RID classifications without exporting account identities. [Guide](https://shellweplay.vercel.app/scripts/ad-primary-group-coverage). Lab validation pending.
+
+## Post-Quantum Identity Readiness
+
+[Kerberos encryption configuration review](Export-SwpADKerberosEncryptionReview.ps1): aggregate user-object configured masks and SPN presence within an explicit OU. Missing, zero and other bits are distinct; no actual encryption usage or PQC proof. Windows PowerShell 5.1 / RSAT; lab validation pending.

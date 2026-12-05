@@ -50,6 +50,7 @@ function Invoke-SwpCase {
     Assert-SwpEqual $global:SwpBatchTestRequests.Count 1 "$Report should deduplicate identical input IDs"
     if (-not $global:SwpBatchTestRequests[0].Contains("/v1.0/$Resource/")) { throw "Wrong resource in $Report" }
     Assert-SwpEqual $rows[0].ObjectId $id.ToString() "$Report object ID"
+    if ($Report -eq 'AppCertificateCryptoReview') { Write-Host ("Synthetic certificate evidence: {0}; key type: {1}; class: {2}; OID: {3}" -f $rows[0].EvidenceStatus, $rows[0].KeyType, $rows[0].CryptoClass, $rows[0].PublicKeyOid) }
     foreach ($key in $Expected.Keys) { Assert-SwpEqual ($rows[0].$key) $Expected[$key] "$Report / $key" }
     if ($Report -eq 'UserCreationTimestampReview' -and $rows[0].TimestampStatus -eq 'Reported') {
         $age = [long][Math]::Floor(([DateTimeOffset]$rows[0].ReportAsOfUtc - [DateTimeOffset]$rows[0].CreatedDateTimeUtc).TotalDays)
@@ -72,7 +73,7 @@ function Assert-SwpRejected {
 try {
     $scripts = @(Get-ChildItem -LiteralPath $SourceDirectory -Filter 'Export-SwpEntra*.ps1' | Where-Object Name -notin @(
         'Export-SwpEntraRecentAppRegistrations.ps1', 'Export-SwpEntraPendingGuestInvitations.ps1'))
-    Assert-SwpEqual $scripts.Count 17 'Number of new standalone script files'
+    Assert-SwpEqual $scripts.Count 18 'Number of new standalone script files'
     foreach ($file in $scripts) {
         $tokens = $null; $errors = $null
         [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors)
@@ -197,6 +198,45 @@ try {
     $global:SwpBatchTestFailId = $id2.ToString()
     Assert-SwpRejected { & $sp -TenantId $tenant -ObjectId @($id, $id2) -CsvDirectory $out } '*No partial report was written*' 2
     $global:SwpBatchTestFailId = ''
+
+    # Real ephemeral lab public certificate; no tenant and no private-key export.
+    $rsa = [Security.Cryptography.RSA]::Create(2048)
+    try {
+        $request = [Security.Cryptography.X509Certificates.CertificateRequest]::new('CN=lab.mylab.dev', $rsa, [Security.Cryptography.HashAlgorithmName]::SHA256, [Security.Cryptography.RSASignaturePadding]::Pkcs1)
+        $certificate = $request.CreateSelfSigned([DateTimeOffset]::UtcNow.AddDays(-1), [DateTimeOffset]::UtcNow.AddDays(1))
+        try {
+            $public = [Convert]::ToBase64String($certificate.Export([Security.Cryptography.X509Certificates.X509ContentType]::Cert))
+            $hash = $certificate.GetCertHashString([Security.Cryptography.HashAlgorithmName]::SHA256)
+            Invoke-SwpCase AppCertificateCryptoReview applications @{ keyCredentials = @(@{ type = 'AsymmetricX509Cert'; key = $public }) } @{ EvidenceStatus = 'ParsedCertificate'; CryptoClass = 'ClassicalPublicKey'; KeySizeBits = 2048; PublicKeyOid = '1.2.840.113549.1.1.1'; CertificateSha256 = $hash }
+        }
+        finally { $certificate.Dispose() }
+    }
+    finally { $rsa.Dispose() }
+    $ec = [Security.Cryptography.ECDsa]::Create([Security.Cryptography.ECCurve+NamedCurves]::nistP256)
+    try {
+        $request = [Security.Cryptography.X509Certificates.CertificateRequest]::new('CN=ec.mylab.dev', $ec, [Security.Cryptography.HashAlgorithmName]::SHA256)
+        $certificate = $request.CreateSelfSigned([DateTimeOffset]::UtcNow.AddDays(-1), [DateTimeOffset]::UtcNow.AddDays(1))
+        try {
+            $public = [Convert]::ToBase64String($certificate.Export([Security.Cryptography.X509Certificates.X509ContentType]::Cert))
+            Invoke-SwpCase AppCertificateCryptoReview applications @{ keyCredentials = @(@{ type = 'AsymmetricX509Cert'; key = $public }) } @{ EvidenceStatus = 'ParsedCertificate'; CryptoClass = 'ClassicalPublicKey'; KeySizeBits = 256; PublicKeyOid = '1.2.840.10045.2.1' }
+        }
+        finally { $certificate.Dispose() }
+    }
+    finally { $ec.Dispose() }
+    Invoke-SwpCase AppCertificateCryptoReview applications @{ keyCredentials = @(@{ type = 'AsymmetricX509Cert'; key = 'not base64!' }) } @{ EvidenceStatus = 'CertificateMalformedOrUnsupported'; CryptoClass = 'Unknown' }
+    Invoke-SwpCase AppCertificateCryptoReview applications @{ keyCredentials = @(@{ type = 'AsymmetricX509Cert' }) } @{ EvidenceStatus = 'PublicCertificateUnavailable'; CryptoClass = 'Unknown' }
+    Invoke-SwpCase AppCertificateCryptoReview applications @{ keyCredentials = @() } @{ EvidenceStatus = 'NoKeyCredentials' }
+    Invoke-SwpCase AppCertificateCryptoReview applications @{} @{ EvidenceStatus = 'CollectionUnavailable' }
+    Invoke-SwpCase AppCertificateCryptoReview applications @{ keyCredentials = 'wrong' } @{ EvidenceStatus = 'CollectionMalformed' }
+    Invoke-SwpCase AppCertificateCryptoReview applications @{ keyCredentials = @(@{ type = 'Symmetric'; key = 'ignored' }) } @{ EvidenceStatus = 'NonX509KeyType'; CryptoClass = 'ConventionalSymmetricMetadata' }
+    $pqcApp = Join-Path $SourceDirectory 'Export-SwpEntraAppCertificateCryptoReview.ps1'
+    $global:SwpBatchTestFixture = @{}
+    $global:SwpBatchTestFailId = $id2.ToString()
+    Assert-SwpRejected { & $pqcApp -TenantId $tenant -ObjectId @($id, $id2) -CsvDirectory $out } '*No partial report was written*' 2
+    $global:SwpBatchTestFailId = ''
+    $global:SwpBatchTestContext['Scopes'] = @('User.Read.All')
+    Assert-SwpRejected { & $pqcApp -TenantId $tenant -ObjectId $id -CsvDirectory $out } '*lacks the required delegated scope*' 0
+    $global:SwpBatchTestContext['Scopes'] = @('Application.Read.All')
 
     Write-Host 'Entra identity batch: parser, report and guarded-failure cases passed; no network.'
 }

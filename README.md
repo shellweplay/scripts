@@ -137,3 +137,7 @@ Both read-only; Lab validation pending.
 - [Export-SwpEntraServicePrincipalAccountState.ps1](entra-id/Export-SwpEntraServicePrincipalAccountState.ps1) — service principal account state. [Guide](https://shellweplay.vercel.app/scripts/entra-service-principal-account-state).
 
 Lab validation pending. Mocked fixture cases added; exact-head CI pending.
+
+## Post-Quantum Identity Readiness
+
+[AD Kerberos configuration](active-directory/Export-SwpADKerberosEncryptionReview.ps1) and [Entra application public certificate review](entra-id/Export-SwpEntraAppCertificateCryptoReview.ps1) inventory configured identity evidence, not actual negotiated cryptography or PQC compliance. Both Lab validation pending. See the [initiative](https://github.com/OmarNuno/shellweplay/issues/31).
