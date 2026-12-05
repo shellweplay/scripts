@@ -50,6 +50,7 @@ function Invoke-SwpCase {
     Assert-SwpEqual $global:SwpBatchTestRequests.Count 1 "$Report should deduplicate identical input IDs"
     if (-not $global:SwpBatchTestRequests[0].Contains("/v1.0/$Resource/")) { throw "Wrong resource in $Report" }
     Assert-SwpEqual $rows[0].ObjectId $id.ToString() "$Report object ID"
+    if ($Report -eq 'AppCertificateCryptoReview') { Write-Host ("Synthetic certificate evidence: {0}; key type: {1}; class: {2}; OID: {3}" -f $rows[0].EvidenceStatus, $rows[0].KeyType, $rows[0].CryptoClass, $rows[0].PublicKeyOid) }
     foreach ($key in $Expected.Keys) { Assert-SwpEqual ($rows[0].$key) $Expected[$key] "$Report / $key" }
     if ($Report -eq 'UserCreationTimestampReview' -and $rows[0].TimestampStatus -eq 'Reported') {
         $age = [long][Math]::Floor(([DateTimeOffset]$rows[0].ReportAsOfUtc - [DateTimeOffset]$rows[0].CreatedDateTimeUtc).TotalDays)
