@@ -189,7 +189,16 @@ foreach ($id in $ObjectId) {
                             '1.3.101.112' { $data.CryptoClass = 'ClassicalPublicKey' }
                             '1.3.101.113' { $data.CryptoClass = 'ClassicalPublicKey' }
                         }
-                        if ($null -ne $publicKey) { $data.KeySizeBits = $publicKey.KeySize }
+                        if ($null -ne $publicKey) {
+                            # PowerShell's adapter can expose a provider override as
+                            # write-only (RSAOpenSsl). Invoke the public base getter
+                            # instead; virtual dispatch still uses the actual key.
+                            try {
+                                $sizeProperty = [Security.Cryptography.AsymmetricAlgorithm].GetProperty('KeySize')
+                                $data.KeySizeBits = $sizeProperty.GetValue($publicKey)
+                            }
+                            catch { Write-Verbose 'Public key size is not available from this runtime.' }
+                        }
                     }
                     catch {
                         $data.EvidenceStatus = 'CertificateMalformedOrUnsupported'

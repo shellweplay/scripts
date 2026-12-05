@@ -206,21 +206,23 @@ try {
         $certificate = $request.CreateSelfSigned([DateTimeOffset]::UtcNow.AddDays(-1), [DateTimeOffset]::UtcNow.AddDays(1))
         try {
             $public = [Convert]::ToBase64String($certificate.Export([Security.Cryptography.X509Certificates.X509ContentType]::Cert))
-            $der = [Convert]::FromBase64String($public)
-            Write-Host ("Synthetic DER type: {0}; content type: {1}" -f $der.GetType().FullName, [Security.Cryptography.X509Certificates.X509Certificate2]::GetCertContentType($der))
-            $parsedCert = [Security.Cryptography.X509Certificates.X509Certificate2]::new($der)
-            try {
-                $pk = [Security.Cryptography.X509Certificates.RSACertificateExtensions]::GetRSAPublicKey($parsedCert)
-                try { Write-Host ("Synthetic RSA parsed: {0}; {1}; {2}" -f $parsedCert.PublicKey.Oid.Value, $pk.KeySize, $parsedCert.GetCertHashString([Security.Cryptography.HashAlgorithmName]::SHA256)) }
-                finally { $pk.Dispose() }
-            }
-            finally { $parsedCert.Dispose() }
             $hash = $certificate.GetCertHashString([Security.Cryptography.HashAlgorithmName]::SHA256)
             Invoke-SwpCase AppCertificateCryptoReview applications @{ keyCredentials = @(@{ type = 'AsymmetricX509Cert'; key = $public }) } @{ EvidenceStatus = 'ParsedCertificate'; CryptoClass = 'ClassicalPublicKey'; KeySizeBits = 2048; PublicKeyOid = '1.2.840.113549.1.1.1'; CertificateSha256 = $hash }
         }
         finally { $certificate.Dispose() }
     }
     finally { $rsa.Dispose() }
+    $ec = [Security.Cryptography.ECDsa]::Create([Security.Cryptography.ECCurve+NamedCurves]::nistP256)
+    try {
+        $request = [Security.Cryptography.X509Certificates.CertificateRequest]::new('CN=ec.mylab.dev', $ec, [Security.Cryptography.HashAlgorithmName]::SHA256)
+        $certificate = $request.CreateSelfSigned([DateTimeOffset]::UtcNow.AddDays(-1), [DateTimeOffset]::UtcNow.AddDays(1))
+        try {
+            $public = [Convert]::ToBase64String($certificate.Export([Security.Cryptography.X509Certificates.X509ContentType]::Cert))
+            Invoke-SwpCase AppCertificateCryptoReview applications @{ keyCredentials = @(@{ type = 'AsymmetricX509Cert'; key = $public }) } @{ EvidenceStatus = 'ParsedCertificate'; CryptoClass = 'ClassicalPublicKey'; KeySizeBits = 256; PublicKeyOid = '1.2.840.10045.2.1' }
+        }
+        finally { $certificate.Dispose() }
+    }
+    finally { $ec.Dispose() }
     Invoke-SwpCase AppCertificateCryptoReview applications @{ keyCredentials = @(@{ type = 'AsymmetricX509Cert'; key = 'not base64!' }) } @{ EvidenceStatus = 'CertificateMalformedOrUnsupported'; CryptoClass = 'Unknown' }
     Invoke-SwpCase AppCertificateCryptoReview applications @{ keyCredentials = @(@{ type = 'AsymmetricX509Cert' }) } @{ EvidenceStatus = 'PublicCertificateUnavailable'; CryptoClass = 'Unknown' }
     Invoke-SwpCase AppCertificateCryptoReview applications @{ keyCredentials = @() } @{ EvidenceStatus = 'NoKeyCredentials' }
