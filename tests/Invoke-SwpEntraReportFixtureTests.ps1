@@ -239,6 +239,7 @@ try {
     $global:SwpBatchTestContext['Scopes'] = @('Application.Read.All')
 
     # December 6: classification rather than identity-origin inference.
+    $global:SwpBatchTestContext['Scopes'] = @('User.Read.All')
     Invoke-SwpCase UserTypeReview users @{ userType = 'Member' } @{ UserTypeReview = 'Member' }
     Invoke-SwpCase UserTypeReview users @{ userType = 'Guest' } @{ UserTypeReview = 'Guest' }
     Invoke-SwpCase UserTypeReview users @{} @{ UserTypeReview = 'MissingOrNotVisible' }
