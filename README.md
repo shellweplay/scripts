@@ -141,3 +141,10 @@ Lab validation pending. Mocked fixture cases added; exact-head CI pending.
 ## Post-Quantum Identity Readiness
 
 [AD Kerberos configuration](active-directory/Export-SwpADKerberosEncryptionReview.ps1) and [Entra application public certificate review](entra-id/Export-SwpEntraAppCertificateCryptoReview.ps1) inventory configured identity evidence, not actual negotiated cryptography or PQC compliance. Both Lab validation pending. See the [initiative](https://github.com/OmarNuno/shellweplay/issues/31).
+
+## December 6 identity reports
+
+- [AD account-level logon script coverage](active-directory/Export-SwpADLogonScriptCoverage.ps1): aggregate scriptPath coverage in an approved OU.
+- [Entra user type review](entra-id/Export-SwpEntraUserTypeReview.ps1): classification for an approved user roster.
+
+Both v1.0.0, Lab validation pending. Offline fixtures added; no live directory access.

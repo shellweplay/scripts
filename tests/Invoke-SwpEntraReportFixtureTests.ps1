@@ -238,6 +238,17 @@ try {
     Assert-SwpRejected { & $pqcApp -TenantId $tenant -ObjectId $id -CsvDirectory $out } '*lacks the required delegated scope*' 0
     $global:SwpBatchTestContext['Scopes'] = @('Application.Read.All')
 
+    # December 6: classification rather than identity-origin inference.
+    Invoke-SwpCase UserTypeReview users @{ userType = 'Member' } @{ UserTypeReview = 'Member' }
+    Invoke-SwpCase UserTypeReview users @{ userType = 'Guest' } @{ UserTypeReview = 'Guest' }
+    Invoke-SwpCase UserTypeReview users @{} @{ UserTypeReview = 'MissingOrNotVisible' }
+    Invoke-SwpCase UserTypeReview users @{ userType = 42 } @{ UserTypeReview = 'Invalid' }
+    Invoke-SwpCase UserTypeReview users @{ userType = 'Other' } @{ UserTypeReview = 'Unexpected' }
+    $typePath = Join-Path $SourceDirectory 'Export-SwpEntraUserTypeReview.ps1'
+    $global:SwpBatchTestContext['Scopes'] = @('User.ReadBasic.All')
+    Assert-SwpRejected { & $typePath -TenantId $tenant -ObjectId $id -CsvDirectory $out } '*lacks the required delegated scope*' 0
+    $global:SwpBatchTestContext['Scopes'] = @('User.Read.All')
+
     Write-Host 'Entra identity batch: parser, report and guarded-failure cases passed; no network.'
 }
 finally {

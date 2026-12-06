@@ -115,3 +115,7 @@ Live directory validation is pending. Do not infer a complete inventory or use t
 ## Post-Quantum Identity Readiness
 
 [Application public certificate cryptography review](Export-SwpEntraAppCertificateCryptoReview.ps1): approved application object GUIDs; parse available public certificates in memory to identify algorithms, not expiry-window or creation-window inventory. PowerShell 7, delegated Application.Read.All, no tenant enumeration or credential secret export. Lab validation pending.
+
+## December 6 — user type review
+
+[Export-SwpEntraUserTypeReview.ps1](Export-SwpEntraUserTypeReview.ps1) classifies Member, Guest, missing/unreadable, unexpected and invalid userType for up to 250 approved user GUIDs. PowerShell 7, Microsoft.Graph.Authentication and approved delegated User.Read.All. No inference of identity origin or effective access. Lab validation pending. [Guide](https://shellweplay.vercel.app/scripts/entra-user-type-review).

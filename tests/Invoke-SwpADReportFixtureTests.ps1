@@ -325,6 +325,21 @@ Export-ModuleMember -Function Get-ADUser, Get-ADGroup
     Assert-Equal ($cmd -join ',') 'Get-ADUser' 'PQC AD read-only'
     Write-Host 'PASS KerberosEncryptionReview'
 
+    # December 6: account-level scriptPath coverage; never emit the path.
+    $global:SwpAdUsers = @(
+        [pscustomobject]@{ scriptPath = '\\mylab.dev\NETLOGON\private.cmd' }
+        [pscustomobject]@{ scriptPath = ' ' }
+        [pscustomobject]@{ scriptPath = 42 }
+        [pscustomobject]@{}
+    )
+    $scriptCoverage = @(Invoke-Report LogonScriptCoverage)
+    foreach ($bucket in @('Populated','Blank','Invalid','MissingOrNotVisible')) {
+        Assert-Bucket $scriptCoverage Bucket $bucket 1
+    }
+    Assert-Equal ($global:SwpAdLastQuery['Properties'] -join ',') 'scriptPath' 'Logon script select'
+    if (($scriptCoverage | ConvertTo-Json) -match 'private\.cmd') { throw 'Path leaked' }
+    Write-Host 'PASS LogonScriptCoverage'
+
     $before = @(Get-ChildItem -LiteralPath $output).Count
     $global:SwpAdQueryFailure = $true
     $didThrow = $false
