@@ -73,7 +73,7 @@ function Assert-SwpRejected {
 try {
     $scripts = @(Get-ChildItem -LiteralPath $SourceDirectory -Filter 'Export-SwpEntra*.ps1' | Where-Object Name -notin @(
         'Export-SwpEntraRecentAppRegistrations.ps1', 'Export-SwpEntraPendingGuestInvitations.ps1'))
-    Assert-SwpEqual $scripts.Count 19 'Number of new standalone script files'
+    Assert-SwpEqual $scripts.Count 20 'Number of new standalone script files'
     foreach ($file in $scripts) {
         $tokens = $null; $errors = $null
         [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors)
@@ -253,6 +253,17 @@ try {
     $global:SwpBatchTestContext['Scopes'] = @('Application.Read.All')
     $global:SwpBatchTestFailId = $id2.ToString()
     Assert-SwpRejected { & $uriApp -TenantId $tenant -ObjectId @($id, $id2) -CsvDirectory $out } '*No partial report was written*' 2
+    $global:SwpBatchTestFailId = ''
+    Invoke-SwpCase AppFallbackClientReview applications @{ isFallbackPublicClient = $true } @{ FallbackClientType = 'PublicClient' }
+    Invoke-SwpCase AppFallbackClientReview applications @{ isFallbackPublicClient = $false } @{ FallbackClientType = 'ConfidentialClient' }
+    Invoke-SwpCase AppFallbackClientReview applications @{ isFallbackPublicClient = 'false' } @{ FallbackClientType = 'Unknown' }
+    Invoke-SwpCase AppFallbackClientReview applications @{} @{ FallbackClientType = 'Unknown' }
+    $fallbackApp = Join-Path $SourceDirectory 'Export-SwpEntraAppFallbackClientReview.ps1'
+    $global:SwpBatchTestContext['Scopes'] = @('User.Read.All')
+    Assert-SwpRejected { & $fallbackApp -TenantId $tenant -ObjectId $id -CsvDirectory $out } '*lacks the required delegated scope*' 0
+    $global:SwpBatchTestContext['Scopes'] = @('Application.Read.All')
+    $global:SwpBatchTestFailId = $id2.ToString()
+    Assert-SwpRejected { & $fallbackApp -TenantId $tenant -ObjectId @($id, $id2) -CsvDirectory $out } '*No partial report was written*' 2
     $global:SwpBatchTestFailId = ''
     Write-Host 'Entra identity batch: parser, report and guarded-failure cases passed; no network.'
 }
