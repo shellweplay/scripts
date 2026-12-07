@@ -73,7 +73,7 @@ function Assert-SwpRejected {
 try {
     $scripts = @(Get-ChildItem -LiteralPath $SourceDirectory -Filter 'Export-SwpEntra*.ps1' | Where-Object Name -notin @(
         'Export-SwpEntraRecentAppRegistrations.ps1', 'Export-SwpEntraPendingGuestInvitations.ps1'))
-    Assert-SwpEqual $scripts.Count 18 'Number of new standalone script files'
+    Assert-SwpEqual $scripts.Count 19 'Number of new standalone script files'
     foreach ($file in $scripts) {
         $tokens = $null; $errors = $null
         [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors)
@@ -238,6 +238,22 @@ try {
     Assert-SwpRejected { & $pqcApp -TenantId $tenant -ObjectId $id -CsvDirectory $out } '*lacks the required delegated scope*' 0
     $global:SwpBatchTestContext['Scopes'] = @('Application.Read.All')
 
+    Invoke-SwpCase AppIdentifierUriCoverage applications @{ identifierUris = @('api://private-lab-uri','https://api.mylab.dev') } @{ IdentifierUriStatus = 'Present'; IdentifierUriCount = '2' }
+    Invoke-SwpCase AppIdentifierUriCoverage applications @{ identifierUris = @() } @{ IdentifierUriStatus = 'Empty'; IdentifierUriCount = '0' }
+    Invoke-SwpCase AppIdentifierUriCoverage applications @{} @{ IdentifierUriStatus = 'Unavailable'; IdentifierUriCount = '' }
+    Invoke-SwpCase AppIdentifierUriCoverage applications @{ identifierUris = 'api://wrong-shape' } @{ IdentifierUriStatus = 'Malformed'; IdentifierUriCount = '' }
+    Invoke-SwpCase AppIdentifierUriCoverage applications @{ identifierUris = @('api://valid', ' ') } @{ IdentifierUriStatus = 'Malformed'; IdentifierUriCount = '' }
+    $uriApp = Join-Path $SourceDirectory 'Export-SwpEntraAppIdentifierUriCoverage.ps1'
+    $global:SwpBatchTestFixture = @{ identifierUris = @('api://private-lab-uri') }
+    $summary = & $uriApp -TenantId $tenant -ObjectId $id -CsvDirectory $out
+    if ((Get-Content -LiteralPath $summary.CsvPath -Raw) -match 'private-lab-uri') { throw 'Identifier URI leaked' }
+    Remove-Item -LiteralPath $summary.CsvPath
+    $global:SwpBatchTestContext['Scopes'] = @('User.Read.All')
+    Assert-SwpRejected { & $uriApp -TenantId $tenant -ObjectId $id -CsvDirectory $out } '*lacks the required delegated scope*' 0
+    $global:SwpBatchTestContext['Scopes'] = @('Application.Read.All')
+    $global:SwpBatchTestFailId = $id2.ToString()
+    Assert-SwpRejected { & $uriApp -TenantId $tenant -ObjectId @($id, $id2) -CsvDirectory $out } '*No partial report was written*' 2
+    $global:SwpBatchTestFailId = ''
     Write-Host 'Entra identity batch: parser, report and guarded-failure cases passed; no network.'
 }
 finally {
