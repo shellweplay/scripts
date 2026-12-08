@@ -148,3 +148,10 @@ Lab validation pending. Mocked fixture cases added; exact-head CI pending.
 - [Entra App ID URI coverage](entra-id/Export-SwpEntraAppIdentifierUriCoverage.ps1): selected app registrations, identifier URI count and collection status; no URI values. [Guide](https://shellweplay.vercel.app/scripts/entra-app-identifier-uri-coverage).
 
 Both v1.0.0, Lab validation pending. Offline mocked fixture cases added; exact-head CI pending.
+
+## December 8 identity reports
+
+- [AD user delegation flag review](active-directory/Export-SwpADUserDelegationFlagReview.ps1): independent configured delegation flag counts in an authorized OU. [Guide](https://shellweplay.vercel.app/scripts/ad-user-delegation-flag-review).
+- [Entra application requested permission review](entra-id/Export-SwpEntraAppRequestedPermissionReview.ps1): counts configured API permission entries for approved app registrations, not granted consent. [Guide](https://shellweplay.vercel.app/scripts/entra-app-requested-permission-review).
+
+Both v1.0.0, Lab validation pending. Mocked fixtures added; no live directory access.
