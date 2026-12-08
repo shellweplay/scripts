@@ -187,3 +187,11 @@ Output is confidential. For machine joins, note that formula-like text is prefix
 ```powershell
 .\Export-SwpADUserDescriptionCoverage.ps1 -SearchBase 'OU=Lab,DC=mylab,DC=dev' -OutputDirectory '.\Reports'
 ```
+
+## December 8 — user delegation flags
+
+[Export-SwpADUserDelegationFlagReview.ps1](Export-SwpADUserDelegationFlagReview.ps1) counts three independent userAccountControl flags (TrustedForDelegation, AccountNotDelegated, TrustedToAuthForDelegation) as Set, Clear or Unknown. Nine rows, including zero counts. Counts across different flags overlap. Windows PowerShell 5.1, RSAT, delegated OU and attribute read access. OneLevel default, Subtree explicit. No identities or masks exported; not a complete delegation inventory or actual Kerberos usage. Lab validation pending.
+
+```powershell
+.\Export-SwpADUserDelegationFlagReview.ps1 -SearchBase 'OU=Lab,DC=mylab,DC=dev' -OutputDirectory '.\Reports'
+```
