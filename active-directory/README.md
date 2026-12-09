@@ -180,6 +180,9 @@ Output is confidential. For machine joins, note that formula-like text is prefix
 
 [Kerberos encryption configuration review](Export-SwpADKerberosEncryptionReview.ps1): aggregate user-object configured masks and SPN presence within an explicit OU. Missing, zero and other bits are distinct; no actual encryption usage or PQC proof. Windows PowerShell 5.1 / RSAT; lab validation pending.
 
+## December 6 — account-level logon script coverage
+
+[Export-SwpADLogonScriptCoverage.ps1](Export-SwpADLogonScriptCoverage.ps1) counts configured, blank, missing/unreadable and invalid scriptPath values in an approved OU; no actual paths or identities exported. Windows PowerShell 5.1, RSAT and delegated read access. Configuration is not runtime evidence; no GPO inspection. Lab validation pending. [Guide](https://shellweplay.vercel.app/scripts/ad-logon-script-coverage).
 ## December 5: AD user description coverage
 
 [Export-SwpADUserDescriptionCoverage.ps1](Export-SwpADUserDescriptionCoverage.ps1) — v1.0.0. Count populated, blank, missing/not visible and invalid user descriptions in an authorized OU. No account identities or descriptions exported. OneLevel by default; optional Subtree. Windows PowerShell 5.1, RSAT and delegated read access. Four UTC-stamped aggregate rows, including zero counts. Existing protected output folder; no overwrite. Presence does not establish documentation accuracy. Lab validation pending; offline fixtures added.
