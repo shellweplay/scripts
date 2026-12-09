@@ -194,3 +194,7 @@ Output is confidential. For machine joins, note that formula-like text is prefix
 ## December 7 — AD user lockout review
 
 [Export-SwpADUserLockoutReview.ps1](Export-SwpADUserLockoutReview.ps1) v1.0.0: aggregate visible user lockout states (LockedOut, NotLockedOut, Unknown) in an approved OU on an explicitly chosen AD DS server. Windows PowerShell 5.1, RSAT ActiveDirectory and delegated user/computed-state reads. OneLevel default; Subtree explicit. CSV: Bucket, Count, ReportAsOfUtc; no identities or lockout history. State can change during collection and differ by server. Lab validation pending. See embedded mylab.dev example.
+
+## December 9 — AD home directory coverage
+
+[Export-SwpADHomeDirectoryCoverage.ps1](Export-SwpADHomeDirectoryCoverage.ps1) — Count Both, DirectoryOnly, DriveOnly, NeitherVisible and Invalid configurations in an approved OU. Windows PowerShell 5.1, RSAT and delegated homeDirectory/homeDrive reads. No account identities or paths; no share or actual mapping checks. Lab validation pending.

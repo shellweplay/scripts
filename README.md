@@ -161,3 +161,10 @@ Both v1.0.0, Lab validation pending. Offline mocked fixture cases added; exact-h
 - [Entra application fallback client review](entra-id/Export-SwpEntraAppFallbackClientReview.ps1): configured fallback client type for approved application IDs. [Guide](https://shellweplay.vercel.app/scripts/entra-app-fallback-client-review).
 
 Both v1.0.0, Lab validation pending. Mocked fixtures added; exact-head CI pending. No live queries.
+
+## December 9 identity reports
+
+- [AD home directory coverage](active-directory/Export-SwpADHomeDirectoryCoverage.ps1): aggregate directory/drive configuration coverage.
+- [Entra redirect URI platform coverage](entra-id/Export-SwpEntraAppRedirectUriCoverage.ps1): per-platform redirect counts for approved application IDs.
+
+Both v1.0.0; Lab validation pending. Mocked fixtures added; exact-head CI pending.

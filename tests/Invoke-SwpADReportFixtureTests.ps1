@@ -422,6 +422,29 @@ Export-ModuleMember -Function Get-ADUser, Get-ADGroup
     $lock = @(Invoke-Report UserLockoutReview @{Server = 'dc01.mylab.dev'})
     foreach ($bucket in @('LockedOut','NotLockedOut','Unknown')) { Assert-Bucket $lock Bucket $bucket 0 }
     Write-Host 'PASS UserLockoutReview'
+
+    # December 9: home directory and drive coverage, no path leakage.
+    $global:SwpAdUsers = @(
+        [pscustomobject]@{ homeDirectory = '\\files.mylab.dev\private-lab-home'; homeDrive = 'H:' }
+        [pscustomobject]@{ homeDirectory = 'C:\lab' }
+        [pscustomobject]@{ homeDrive = 'H:' }
+        [pscustomobject]@{}
+        [pscustomobject]@{ homeDrive = 'bad' }
+        [pscustomobject]@{ homeDirectory = 42 }
+    )
+    $home = @(Invoke-Report HomeDirectoryCoverage)
+    foreach ($bucket in @('Both','DirectoryOnly','DriveOnly','NeitherVisible')) { Assert-Bucket $home Bucket $bucket 1 }
+    Assert-Bucket $home Bucket Invalid 2
+    Assert-Equal ($global:SwpAdLastQuery['Properties'] -join ',') 'homeDirectory,homeDrive' 'Home attribute select'
+    if ((Get-Content -LiteralPath $script:lastFile -Raw) -match 'private-lab-home') { throw 'Path leaked' }
+    $beforeHome = @(Get-ChildItem -LiteralPath $output).Count
+    $global:SwpAdQueryFailure = $true
+    $failedHome = $false
+    try { $null = Invoke-Report HomeDirectoryCoverage } catch { if ($_.Exception.Message -ne 'Synthetic directory query failure') { throw }; $failedHome = $true }
+    Assert-Equal $failedHome $true 'Home query failure'
+    Assert-Equal @(Get-ChildItem -LiteralPath $output).Count $beforeHome 'No partial home report'
+    $global:SwpAdQueryFailure = $false
+    Write-Host 'PASS HomeDirectoryCoverage'
     Write-Host 'PASS scope, no-match, no partial file, and rerun checks'
 }
 finally {

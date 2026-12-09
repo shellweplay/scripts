@@ -131,3 +131,7 @@ Connect-MgGraph -TenantId '11111111-1111-4111-8111-111111111111' -Scopes 'Applic
 ## December 7 — application fallback client review
 
 [Export-SwpEntraAppFallbackClientReview.ps1](Export-SwpEntraAppFallbackClientReview.ps1) v1.0.0: read isFallbackPublicClient for 1–250 approved app registration object GUIDs with PowerShell 7, Microsoft.Graph.Authentication and approved delegated Application.Read.All in a verified Global Process session. CSV: ObjectId, ApplicationClientId, AppName, ObjectType, FallbackClientType, ReportAsOfUtc. PublicClient, ConfidentialClient and Unknown are distinct. Configuration does not prove actual OAuth flow or effective access. No credentials or grants read. Lab validation pending. See embedded mylab.dev example.
+
+## December 9 — Entra redirect URI platform coverage
+
+[Export-SwpEntraAppRedirectUriCoverage.ps1](Export-SwpEntraAppRedirectUriCoverage.ps1) — For approved app object IDs, count returned web, SPA and public-client redirect URIs independently, separating empty, unavailable and malformed collections. PowerShell 7, Graph Authentication and approved delegated Application.Read.All. No URI values, credentials or effective-access claims. Lab validation pending.

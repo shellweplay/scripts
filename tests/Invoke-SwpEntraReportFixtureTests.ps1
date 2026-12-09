@@ -73,7 +73,7 @@ function Assert-SwpRejected {
 try {
     $scripts = @(Get-ChildItem -LiteralPath $SourceDirectory -Filter 'Export-SwpEntra*.ps1' | Where-Object Name -notin @(
         'Export-SwpEntraRecentAppRegistrations.ps1', 'Export-SwpEntraPendingGuestInvitations.ps1'))
-    Assert-SwpEqual $scripts.Count 20 'Number of new standalone script files'
+    Assert-SwpEqual $scripts.Count 21 'Number of new standalone script files'
     foreach ($file in $scripts) {
         $tokens = $null; $errors = $null
         [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors)
@@ -278,6 +278,23 @@ try {
     $global:SwpBatchTestContext['Scopes'] = @('Application.Read.All')
     $global:SwpBatchTestFailId = $id2.ToString()
     Assert-SwpRejected { & $fallbackApp -TenantId $tenant -ObjectId @($id, $id2) -CsvDirectory $out } '*No partial report was written*' 2
+    $global:SwpBatchTestFailId = ''
+
+    # December 9: each redirect platform is classified independently.
+    $global:SwpBatchTestContext['Scopes'] = @('Application.Read.All')
+    Invoke-SwpCase AppRedirectUriCoverage applications @{ web = @{ redirectUris = @('https://private-lab-redirect.mylab.dev') }; spa = @{ redirectUris = @() }; publicClient = @{ redirectUris = 'bad' } } @{ WebRedirectUriCount = '1'; WebRedirectUriStatus = 'Present'; SpaRedirectUriCount = '0'; SpaRedirectUriStatus = 'Empty'; PublicClientRedirectUriCount = ''; PublicClientRedirectUriStatus = 'Malformed' }
+    Invoke-SwpCase AppRedirectUriCoverage applications @{} @{ WebRedirectUriStatus = 'Unavailable'; SpaRedirectUriStatus = 'Unavailable'; PublicClientRedirectUriStatus = 'Unavailable' }
+    Invoke-SwpCase AppRedirectUriCoverage applications @{ web = @{ redirectUris = @(' ') }; spa = 'bad' } @{ WebRedirectUriStatus = 'Malformed'; SpaRedirectUriStatus = 'Malformed' }
+    $redirectApp = Join-Path $SourceDirectory 'Export-SwpEntraAppRedirectUriCoverage.ps1'
+    $global:SwpBatchTestFixture = @{ web = @{ redirectUris = @('https://private-lab-redirect.mylab.dev') } }
+    $summary = & $redirectApp -TenantId $tenant -ObjectId $id -CsvDirectory $out
+    if ((Get-Content -LiteralPath $summary.CsvPath -Raw) -match 'private-lab-redirect') { throw 'Redirect URI leaked' }
+    Remove-Item -LiteralPath $summary.CsvPath
+    $global:SwpBatchTestContext['Scopes'] = @('User.Read.All')
+    Assert-SwpRejected { & $redirectApp -TenantId $tenant -ObjectId $id -CsvDirectory $out } '*lacks the required delegated scope*' 0
+    $global:SwpBatchTestContext['Scopes'] = @('Application.Read.All')
+    $global:SwpBatchTestFailId = $id2.ToString()
+    Assert-SwpRejected { & $redirectApp -TenantId $tenant -ObjectId @($id, $id2) -CsvDirectory $out } '*No partial report was written*' 2
     $global:SwpBatchTestFailId = ''
     Write-Host 'Entra identity batch: parser, report and guarded-failure cases passed; no network.'
 }
