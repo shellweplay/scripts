@@ -85,48 +85,7 @@ Get-ADUser @query | ForEach-Object {
     else {
         $hasDir = -not [string]::IsNullOrWhiteSpace($dir)
         $hasDrive = -not [string]::IsNullOrWhiteSpace($drive)
-        if ($hasDrive -and $drive -cnotmatch '^[A-Z]:
-}
-$rows = foreach ($bucket in $buckets) {
-    [pscustomobject]@{ Bucket = $bucket; Count = $counts[$bucket]; ReportAsOfUtc = $now.ToString('o') }
-}
-
-# Text from the directory is never written to these reports. The first row is a
-# fixed header even if this OU contains no visible objects. CreateNew is atomic
-# and never overwrites an existing report. Acquire it before managing cleanup.
-$columns = @('Bucket', 'Count', 'ReportAsOfUtc')
-$header = ($columns | ForEach-Object { '"{0}"' -f $_ }) -join ','
-$stamp = $now.ToString('yyyyMMddTHHmmssfffZ', [System.Globalization.CultureInfo]::InvariantCulture)
-$path = Join-Path -Path $destination.FullName -ChildPath ('Export-SwpADHomeDirectoryCoverage-{0}.csv' -f $stamp)
-$file = [System.IO.File]::Open($path, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)
-try {
-    try {
-        $writer = [System.IO.StreamWriter]::new($file, [System.Text.UTF8Encoding]::new($true))
-        try {
-            $writer.WriteLine($header)
-            $rows | Select-Object -Property $columns | ConvertTo-Csv -NoTypeInformation |
-                Select-Object -Skip 1 | ForEach-Object { $writer.WriteLine($_) }
-        }
-        finally {
-            $writer.Dispose()
-        }
-    }
-    finally {
-        $file.Dispose()
-    }
-}
-catch {
-    try {
-        [System.IO.File]::Delete($path)
-    }
-    catch {
-        Write-Warning 'Could not remove the incomplete local report.'
-    }
-    throw
-}
-Write-Host "Visible users: $(($counts.Values | Measure-Object -Sum).Sum); report: $path"
-Get-Item -LiteralPath $path
-) { $bucket = 'Invalid' }
+        if ($hasDrive -and $drive -cnotmatch '^[A-Z]:\z') { $bucket = 'Invalid' }
         elseif ($hasDir -and $hasDrive) { $bucket = 'Both' }
         elseif ($hasDir) { $bucket = 'DirectoryOnly' }
         elseif ($hasDrive) { $bucket = 'DriveOnly' }
