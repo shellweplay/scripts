@@ -119,3 +119,11 @@ Live directory validation is pending. Do not infer a complete inventory or use t
 ## December 6 — user type review
 
 [Export-SwpEntraUserTypeReview.ps1](Export-SwpEntraUserTypeReview.ps1) classifies Member, Guest, missing/unreadable, unexpected and invalid userType for up to 250 approved user GUIDs. PowerShell 7, Microsoft.Graph.Authentication and approved delegated User.Read.All. No inference of identity origin or effective access. Lab validation pending. [Guide](https://shellweplay.vercel.app/scripts/entra-user-type-review).
+## December 5: App ID URI configuration coverage
+
+[Export-SwpEntraAppIdentifierUriCoverage.ps1](Export-SwpEntraAppIdentifierUriCoverage.ps1) — v1.0.0. Review 1–250 approved application object GUIDs; count configured identifierUris without exporting URI values. Present, Empty, Unavailable or Malformed; blank count for unknown data. Empty may be normal. No scope, consent, access or URI correctness assessment. PowerShell 7, Microsoft.Graph.Authentication, approved delegated Application.Read.All, matching Global Process context and object visibility. No sign-in by script; no partial CSV on read failure. Lab validation pending; offline fixtures added.
+
+```powershell
+Connect-MgGraph -TenantId '11111111-1111-4111-8111-111111111111' -Scopes 'Application.Read.All' -ContextScope Process -Environment Global
+./Export-SwpEntraAppIdentifierUriCoverage.ps1 -TenantId '11111111-1111-4111-8111-111111111111' -ObjectId '22222222-2222-4222-8222-222222222222' -CsvDirectory './Reports'
+```

@@ -148,3 +148,9 @@ Lab validation pending. Mocked fixture cases added; exact-head CI pending.
 - [Entra user type review](entra-id/Export-SwpEntraUserTypeReview.ps1): classification for an approved user roster.
 
 Both v1.0.0, Lab validation pending. Offline fixtures added; no live directory access.
+## December 5 identity reports
+
+- [AD user description coverage](active-directory/Export-SwpADUserDescriptionCoverage.ps1): aggregate documentation coverage for visible users in an authorized OU. [Guide](https://shellweplay.vercel.app/scripts/ad-user-description-coverage).
+- [Entra App ID URI coverage](entra-id/Export-SwpEntraAppIdentifierUriCoverage.ps1): selected app registrations, identifier URI count and collection status; no URI values. [Guide](https://shellweplay.vercel.app/scripts/entra-app-identifier-uri-coverage).
+
+Both v1.0.0, Lab validation pending. Offline mocked fixture cases added; exact-head CI pending.

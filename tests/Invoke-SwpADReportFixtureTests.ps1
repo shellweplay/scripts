@@ -364,6 +364,33 @@ Export-ModuleMember -Function Get-ADUser, Get-ADGroup
     try { $null = & $file -SearchBase 'DC=example,DC=test' -OutputDirectory $output }
     catch [System.Management.Automation.ParameterBindingException] { $didThrow = $true }
     Assert-Equal $didThrow $true 'Domain-root scope rejected'
+    # December 5: description coverage, no text leakage, fail-closed query.
+    $global:SwpAdUsers = @(
+        [pscustomobject]@{ description = 'private-lab-description' }
+        [pscustomobject]@{ description = ' ' }
+        [pscustomobject]@{}
+        [pscustomobject]@{ description = 42 }
+    )
+    $desc = @(Invoke-Report UserDescriptionCoverage)
+    foreach ($bucket in @('Populated','Blank','MissingOrNotVisible','Invalid')) { Assert-Bucket $desc Bucket $bucket 1 }
+    Assert-Equal ($global:SwpAdLastQuery['Properties'] -join ',') 'description' 'Description selected'
+    if ((Get-Content -LiteralPath $script:lastFile -Raw) -match 'private-lab-description') { throw 'Description leaked' }
+    $tokens = $null; $parseErrors = $null
+    $descAst = [Management.Automation.Language.Parser]::ParseFile((Join-Path $SourceDirectory 'Export-SwpADUserDescriptionCoverage.ps1'), [ref]$tokens, [ref]$parseErrors)
+    Assert-Equal @($parseErrors).Count 0 'Description parser'
+    $cmd = @($descAst.FindAll({param($n) $n -is [Management.Automation.Language.CommandAst] -and $n.GetCommandName() -match '-AD'}, $true) | ForEach-Object { $_.GetCommandName() })
+    Assert-Equal ($cmd -join ',') 'Get-ADUser' 'Description read-only'
+    $countBefore = @(Get-ChildItem -LiteralPath $output).Count
+    $global:SwpAdQueryFailure = $true
+    $failed = $false
+    try { $null = Invoke-Report UserDescriptionCoverage } catch { if ($_.Exception.Message -ne 'Synthetic directory query failure') { throw }; $failed = $true }
+    Assert-Equal $failed $true 'Description failure'
+    Assert-Equal @(Get-ChildItem -LiteralPath $output).Count $countBefore 'No partial description report'
+    $global:SwpAdQueryFailure = $false
+    $global:SwpAdUsers = @()
+    $desc = @(Invoke-Report UserDescriptionCoverage)
+    foreach ($bucket in @('Populated','Blank','MissingOrNotVisible','Invalid')) { Assert-Bucket $desc Bucket $bucket 0 }
+    Write-Host 'PASS UserDescriptionCoverage'
     Write-Host 'PASS scope, no-match, no partial file, and rerun checks'
 }
 finally {
