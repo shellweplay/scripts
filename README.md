@@ -154,3 +154,10 @@ Both v1.0.0, Lab validation pending. Offline fixtures added; no live directory a
 - [Entra App ID URI coverage](entra-id/Export-SwpEntraAppIdentifierUriCoverage.ps1): selected app registrations, identifier URI count and collection status; no URI values. [Guide](https://shellweplay.vercel.app/scripts/entra-app-identifier-uri-coverage).
 
 Both v1.0.0, Lab validation pending. Offline mocked fixture cases added; exact-head CI pending.
+
+## December 7 identity reports
+
+- [AD user lockout review](active-directory/Export-SwpADUserLockoutReview.ps1): aggregate visible lockout states on an approved AD DS server. [Guide](https://shellweplay.vercel.app/scripts/ad-user-lockout-review).
+- [Entra application fallback client review](entra-id/Export-SwpEntraAppFallbackClientReview.ps1): configured fallback client type for approved application IDs. [Guide](https://shellweplay.vercel.app/scripts/entra-app-fallback-client-review).
+
+Both v1.0.0, Lab validation pending. Mocked fixtures added; exact-head CI pending. No live queries.
