@@ -432,9 +432,9 @@ Export-ModuleMember -Function Get-ADUser, Get-ADGroup
         [pscustomobject]@{ homeDrive = 'bad' }
         [pscustomobject]@{ homeDirectory = 42 }
     )
-    $home = @(Invoke-Report HomeDirectoryCoverage)
-    foreach ($bucket in @('Both','DirectoryOnly','DriveOnly','NeitherVisible')) { Assert-Bucket $home Bucket $bucket 1 }
-    Assert-Bucket $home Bucket Invalid 2
+    $homeRows = @(Invoke-Report HomeDirectoryCoverage)
+    foreach ($bucket in @('Both','DirectoryOnly','DriveOnly','NeitherVisible')) { Assert-Bucket $homeRows Bucket $bucket 1 }
+    Assert-Bucket $homeRows Bucket Invalid 2
     Assert-Equal ($global:SwpAdLastQuery['Properties'] -join ',') 'homeDirectory,homeDrive' 'Home attribute select'
     if ((Get-Content -LiteralPath $script:lastFile -Raw) -match 'private-lab-home') { throw 'Path leaked' }
     $beforeHome = @(Get-ChildItem -LiteralPath $output).Count
