@@ -73,7 +73,7 @@ function Assert-SwpRejected {
 try {
     $scripts = @(Get-ChildItem -LiteralPath $SourceDirectory -Filter 'Export-SwpEntra*.ps1' | Where-Object Name -notin @(
         'Export-SwpEntraRecentAppRegistrations.ps1', 'Export-SwpEntraPendingGuestInvitations.ps1'))
-    Assert-SwpEqual $scripts.Count 19 'Number of new standalone script files'
+    Assert-SwpEqual $scripts.Count 20 'Number of new standalone script files'
     foreach ($file in $scripts) {
         $tokens = $null; $errors = $null
         [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors)
@@ -250,6 +250,8 @@ try {
     Assert-SwpRejected { & $typePath -TenantId $tenant -ObjectId $id -CsvDirectory $out } '*lacks the required delegated scope*' 0
     $global:SwpBatchTestContext['Scopes'] = @('User.Read.All')
 
+    # Restore application scope after the December 6 user-type cases.
+    $global:SwpBatchTestContext['Scopes'] = @('Application.Read.All')
     Invoke-SwpCase AppIdentifierUriCoverage applications @{ identifierUris = @('api://private-lab-uri','https://api.mylab.dev') } @{ IdentifierUriStatus = 'Present'; IdentifierUriCount = '2' }
     Invoke-SwpCase AppIdentifierUriCoverage applications @{ identifierUris = @() } @{ IdentifierUriStatus = 'Empty'; IdentifierUriCount = '0' }
     Invoke-SwpCase AppIdentifierUriCoverage applications @{} @{ IdentifierUriStatus = 'Unavailable'; IdentifierUriCount = '' }
