@@ -131,3 +131,12 @@ Connect-MgGraph -TenantId '11111111-1111-4111-8111-111111111111' -Scopes 'Applic
 ## December 7 — application fallback client review
 
 [Export-SwpEntraAppFallbackClientReview.ps1](Export-SwpEntraAppFallbackClientReview.ps1) v1.0.0: read isFallbackPublicClient for 1–250 approved app registration object GUIDs with PowerShell 7, Microsoft.Graph.Authentication and approved delegated Application.Read.All in a verified Global Process session. CSV: ObjectId, ApplicationClientId, AppName, ObjectType, FallbackClientType, ReportAsOfUtc. PublicClient, ConfidentialClient and Unknown are distinct. Configuration does not prove actual OAuth flow or effective access. No credentials or grants read. Lab validation pending. See embedded mylab.dev example.
+
+## December 8 — requested API permissions
+
+[Export-SwpEntraAppRequestedPermissionReview.ps1](Export-SwpEntraAppRequestedPermissionReview.ps1) counts configured resource entries, delegated Scope entries and application Role entries for 1–250 approved application object IDs. PowerShell 7, Microsoft.Graph.Authentication, delegated Application.Read.All, verified Global Process context. Unknown or malformed collections have blank counts; explicit empty has zero counts. No grants, permission IDs or credentials exported; configuration is not consent or effective access. Lab validation pending.
+
+```powershell
+Connect-MgGraph -TenantId '11111111-1111-4111-8111-111111111111' -Scopes 'Application.Read.All' -ContextScope Process -Environment Global
+./Export-SwpEntraAppRequestedPermissionReview.ps1 -TenantId '11111111-1111-4111-8111-111111111111' -ObjectId '22222222-2222-4222-8222-222222222222' -CsvDirectory './Reports'
+```
