@@ -162,6 +162,13 @@ Both v1.0.0, Lab validation pending. Offline mocked fixture cases added; exact-h
 
 Both v1.0.0, Lab validation pending. Mocked fixtures added; exact-head CI pending. No live queries.
 
+## December 8 identity reports
+
+- [AD user delegation flag review](active-directory/Export-SwpADUserDelegationFlagReview.ps1): independent configured delegation flag counts in an authorized OU. [Guide](https://shellweplay.vercel.app/scripts/ad-user-delegation-flag-review).
+- [Entra application requested permission review](entra-id/Export-SwpEntraAppRequestedPermissionReview.ps1): counts configured API permission entries for approved app registrations, not granted consent. [Guide](https://shellweplay.vercel.app/scripts/entra-app-requested-permission-review).
+
+Both v1.0.0, Lab validation pending. Mocked fixtures added; no live directory access.
+
 ## December 9 identity reports
 
 - [AD home directory coverage](active-directory/Export-SwpADHomeDirectoryCoverage.ps1): aggregate directory/drive configuration coverage.

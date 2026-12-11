@@ -73,7 +73,8 @@ function Assert-SwpRejected {
 try {
     $scripts = @(Get-ChildItem -LiteralPath $SourceDirectory -Filter 'Export-SwpEntra*.ps1' | Where-Object Name -notin @(
         'Export-SwpEntraRecentAppRegistrations.ps1', 'Export-SwpEntraPendingGuestInvitations.ps1'))
-    Assert-SwpEqual $scripts.Count 22 'Number of new standalone script files'
+    # Includes the December 6–9 additions from both merged branches.
+    Assert-SwpEqual $scripts.Count 23 'Number of new standalone script files'
     foreach ($file in $scripts) {
         $tokens = $null; $errors = $null
         [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors)
@@ -278,6 +279,22 @@ try {
     $global:SwpBatchTestContext['Scopes'] = @('Application.Read.All')
     $global:SwpBatchTestFailId = $id2.ToString()
     Assert-SwpRejected { & $fallbackApp -TenantId $tenant -ObjectId @($id, $id2) -CsvDirectory $out } '*No partial report was written*' 2
+    $global:SwpBatchTestFailId = ''
+    $permissionFixture = @(@{ resourceAppId = $id2.ToString(); resourceAccess = @(@{id=$id.ToString();type='Scope'}, @{id=$id2.ToString();type='Role'}) })
+    Invoke-SwpCase AppRequestedPermissionReview applications @{ requiredResourceAccess = $permissionFixture } @{ RequestStatus = 'Present'; ResourceCount = '1'; ScopeCount = '1'; RoleCount = '1' }
+    Invoke-SwpCase AppRequestedPermissionReview applications @{ requiredResourceAccess = @() } @{ RequestStatus = 'Empty'; ResourceCount = '0'; ScopeCount = '0'; RoleCount = '0' }
+    Invoke-SwpCase AppRequestedPermissionReview applications @{} @{ RequestStatus = 'Unavailable'; ResourceCount = ''; ScopeCount = ''; RoleCount = '' }
+    Invoke-SwpCase AppRequestedPermissionReview applications @{ requiredResourceAccess = @(@{resourceAppId=$id2.ToString();resourceAccess=@(@{id=$id.ToString();type='Unexpected'})}) } @{ RequestStatus = 'Malformed'; ResourceCount = ''; ScopeCount = ''; RoleCount = '' }
+    $permissionApp = Join-Path $SourceDirectory 'Export-SwpEntraAppRequestedPermissionReview.ps1'
+    $global:SwpBatchTestFixture = @{ requiredResourceAccess = $permissionFixture }
+    $summary = & $permissionApp -TenantId $tenant -ObjectId $id -CsvDirectory $out
+    if ((Get-Content -LiteralPath $summary.CsvPath -Raw) -match $id2.ToString()) { throw 'Requested permission or resource ID leaked' }
+    Remove-Item -LiteralPath $summary.CsvPath
+    $global:SwpBatchTestContext['Scopes'] = @('User.Read.All')
+    Assert-SwpRejected { & $permissionApp -TenantId $tenant -ObjectId $id -CsvDirectory $out } '*lacks the required delegated scope*' 0
+    $global:SwpBatchTestContext['Scopes'] = @('Application.Read.All')
+    $global:SwpBatchTestFailId = $id2.ToString()
+    Assert-SwpRejected { & $permissionApp -TenantId $tenant -ObjectId @($id, $id2) -CsvDirectory $out } '*No partial report was written*' 2
     $global:SwpBatchTestFailId = ''
 
     # December 9: each redirect platform is classified independently.

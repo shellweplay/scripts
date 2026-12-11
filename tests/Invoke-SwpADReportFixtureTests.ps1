@@ -423,6 +423,36 @@ Export-ModuleMember -Function Get-ADUser, Get-ADGroup
     foreach ($bucket in @('LockedOut','NotLockedOut','Unknown')) { Assert-Bucket $lock Bucket $bucket 0 }
     Write-Host 'PASS UserLockoutReview'
 
+    $global:SwpAdUsers = @(
+        [pscustomobject]@{ userAccountControl = 0x80200 }
+        [pscustomobject]@{ userAccountControl = 0x1100200 }
+        [pscustomobject]@{ userAccountControl = 512 }
+        [pscustomobject]@{}
+        [pscustomobject]@{ userAccountControl = -1 }
+    )
+    $delegation = @(Invoke-Report UserDelegationFlagReview)
+    Assert-Equal $delegation.Count 9 'Delegation rows'
+    foreach ($flag in @('TrustedForDelegation','AccountNotDelegated','TrustedToAuthForDelegation')) {
+        $subset = @($delegation | Where-Object Flag -eq $flag)
+        Assert-Bucket $subset State Set 1
+        Assert-Bucket $subset State Clear 2
+        Assert-Bucket $subset State Unknown 2
+    }
+    Assert-Equal ($global:SwpAdLastQuery['Properties'] -join ',') 'userAccountControl' 'Delegation select'
+    $tokens = $null; $parseErrors = $null
+    $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $SourceDirectory 'Export-SwpADUserDelegationFlagReview.ps1'), [ref]$tokens, [ref]$parseErrors)
+    Assert-Equal @($parseErrors).Count 0 'Delegation parser'
+    $cmd = @($ast.FindAll({param($n) $n -is [Management.Automation.Language.CommandAst] -and $n.GetCommandName() -match '-AD'}, $true) | ForEach-Object { $_.GetCommandName() })
+    Assert-Equal ($cmd -join ',') 'Get-ADUser' 'Delegation read-only'
+    $beforeDelegation = @(Get-ChildItem -LiteralPath $output).Count
+    $global:SwpAdQueryFailure = $true
+    $failed = $false
+    try { $null = Invoke-Report UserDelegationFlagReview } catch { if ($_.Exception.Message -ne 'Synthetic directory query failure') { throw }; $failed = $true }
+    Assert-Equal $failed $true 'Delegation failure surfaced'
+    Assert-Equal @(Get-ChildItem -LiteralPath $output).Count $beforeDelegation 'No partial delegation report'
+    $global:SwpAdQueryFailure = $false
+    Write-Host 'PASS UserDelegationFlagReview'
+
     # December 9: home directory and drive coverage, no path leakage.
     $global:SwpAdUsers = @(
         [pscustomobject]@{ homeDirectory = '\\files.mylab.dev\private-lab-home'; homeDrive = 'H:' }
