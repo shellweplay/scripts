@@ -168,3 +168,10 @@ Both v1.0.0, Lab validation pending. Mocked fixtures added; exact-head CI pendin
 - [Entra application requested permission review](entra-id/Export-SwpEntraAppRequestedPermissionReview.ps1): counts configured API permission entries for approved app registrations, not granted consent. [Guide](https://shellweplay.vercel.app/scripts/entra-app-requested-permission-review).
 
 Both v1.0.0, Lab validation pending. Mocked fixtures added; no live directory access.
+
+## December 9 identity reports
+
+- [AD home directory coverage](active-directory/Export-SwpADHomeDirectoryCoverage.ps1): aggregate directory/drive configuration coverage.
+- [Entra redirect URI platform coverage](entra-id/Export-SwpEntraAppRedirectUriCoverage.ps1): per-platform redirect counts for approved application IDs.
+
+Both v1.0.0; Lab validation pending. Mocked fixtures added; exact-head CI pending.

@@ -202,3 +202,7 @@ Output is confidential. For machine joins, note that formula-like text is prefix
 ```powershell
 .\Export-SwpADUserDelegationFlagReview.ps1 -SearchBase 'OU=Lab,DC=mylab,DC=dev' -OutputDirectory '.\Reports'
 ```
+
+## December 9 — AD home directory coverage
+
+[Export-SwpADHomeDirectoryCoverage.ps1](Export-SwpADHomeDirectoryCoverage.ps1) — Count Both, DirectoryOnly, DriveOnly, NeitherVisible and Invalid configurations in an approved OU. Windows PowerShell 5.1, RSAT and delegated homeDirectory/homeDrive reads. No account identities or paths; no share or actual mapping checks. Lab validation pending.

@@ -140,3 +140,7 @@ Connect-MgGraph -TenantId '11111111-1111-4111-8111-111111111111' -Scopes 'Applic
 Connect-MgGraph -TenantId '11111111-1111-4111-8111-111111111111' -Scopes 'Application.Read.All' -ContextScope Process -Environment Global
 ./Export-SwpEntraAppRequestedPermissionReview.ps1 -TenantId '11111111-1111-4111-8111-111111111111' -ObjectId '22222222-2222-4222-8222-222222222222' -CsvDirectory './Reports'
 ```
+
+## December 9 — Entra redirect URI platform coverage
+
+[Export-SwpEntraAppRedirectUriCoverage.ps1](Export-SwpEntraAppRedirectUriCoverage.ps1) — For approved app object IDs, count returned web, SPA and public-client redirect URIs independently, separating empty, unavailable and malformed collections. PowerShell 7, Graph Authentication and approved delegated Application.Read.All. No URI values, credentials or effective-access claims. Lab validation pending.
