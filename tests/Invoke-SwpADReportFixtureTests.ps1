@@ -325,6 +325,21 @@ Export-ModuleMember -Function Get-ADUser, Get-ADGroup
     Assert-Equal ($cmd -join ',') 'Get-ADUser' 'PQC AD read-only'
     Write-Host 'PASS KerberosEncryptionReview'
 
+    # December 6: account-level scriptPath coverage; never emit the path.
+    $global:SwpAdUsers = @(
+        [pscustomobject]@{ scriptPath = '\\mylab.dev\NETLOGON\private.cmd' }
+        [pscustomobject]@{ scriptPath = ' ' }
+        [pscustomobject]@{ scriptPath = 42 }
+        [pscustomobject]@{}
+    )
+    $scriptCoverage = @(Invoke-Report LogonScriptCoverage)
+    foreach ($bucket in @('Populated','Blank','Invalid','MissingOrNotVisible')) {
+        Assert-Bucket $scriptCoverage Bucket $bucket 1
+    }
+    Assert-Equal ($global:SwpAdLastQuery['Properties'] -join ',') 'scriptPath' 'Logon script select'
+    if (($scriptCoverage | ConvertTo-Json) -match 'private\.cmd') { throw 'Path leaked' }
+    Write-Host 'PASS LogonScriptCoverage'
+
     $before = @(Get-ChildItem -LiteralPath $output).Count
     $global:SwpAdQueryFailure = $true
     $didThrow = $false
@@ -376,6 +391,38 @@ Export-ModuleMember -Function Get-ADUser, Get-ADGroup
     $desc = @(Invoke-Report UserDescriptionCoverage)
     foreach ($bucket in @('Populated','Blank','MissingOrNotVisible','Invalid')) { Assert-Bucket $desc Bucket $bucket 0 }
     Write-Host 'PASS UserDescriptionCoverage'
+    # December 7: strict Boolean classification, mandatory server and failed query.
+    $global:SwpAdUsers = @(
+        [pscustomobject]@{ LockedOut = $true; Name = 'private-lab-name' }
+        [pscustomobject]@{ LockedOut = $false }
+        [pscustomobject]@{ LockedOut = 'false' }
+        [pscustomobject]@{ LockedOut = $null }
+        [pscustomobject]@{}
+    )
+    $lock = @(Invoke-Report UserLockoutReview @{Server = 'dc01.mylab.dev'})
+    Assert-Bucket $lock Bucket LockedOut 1
+    Assert-Bucket $lock Bucket NotLockedOut 1
+    Assert-Bucket $lock Bucket Unknown 3
+    Assert-Equal ($global:SwpAdLastQuery['Properties'] -join ',') 'LockedOut' 'Lockout select'
+    Assert-Equal $global:SwpAdLastQuery['Server'] 'dc01.mylab.dev' 'Explicit server'
+    if ((Get-Content -LiteralPath $script:lastFile -Raw) -match 'private-lab-name') { throw 'Identity leaked' }
+    $tokens = $null; $parseErrors = $null
+    $lockAst = [Management.Automation.Language.Parser]::ParseFile((Join-Path $SourceDirectory 'Export-SwpADUserLockoutReview.ps1'), [ref]$tokens, [ref]$parseErrors)
+    Assert-Equal @($parseErrors).Count 0 'Lockout parser'
+    $cmd = @($lockAst.FindAll({param($n) $n -is [Management.Automation.Language.CommandAst] -and $n.GetCommandName() -match '-AD'}, $true) | ForEach-Object { $_.GetCommandName() })
+    Assert-Equal ($cmd -join ',') 'Get-ADUser' 'Lockout read-only'
+    $countBefore = @(Get-ChildItem -LiteralPath $output).Count
+    $global:SwpAdQueryFailure = $true
+    $failed = $false
+    try { $null = Invoke-Report UserLockoutReview @{Server = 'dc01.mylab.dev'} } catch { if ($_.Exception.Message -ne 'Synthetic directory query failure') { throw }; $failed = $true }
+    Assert-Equal $failed $true 'Lockout failure'
+    Assert-Equal @(Get-ChildItem -LiteralPath $output).Count $countBefore 'No partial lockout report'
+    $global:SwpAdQueryFailure = $false
+    $global:SwpAdUsers = @()
+    $lock = @(Invoke-Report UserLockoutReview @{Server = 'dc01.mylab.dev'})
+    foreach ($bucket in @('LockedOut','NotLockedOut','Unknown')) { Assert-Bucket $lock Bucket $bucket 0 }
+    Write-Host 'PASS UserLockoutReview'
+
     $global:SwpAdUsers = @(
         [pscustomobject]@{ userAccountControl = 0x80200 }
         [pscustomobject]@{ userAccountControl = 0x1100200 }

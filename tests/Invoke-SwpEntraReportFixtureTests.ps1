@@ -73,7 +73,8 @@ function Assert-SwpRejected {
 try {
     $scripts = @(Get-ChildItem -LiteralPath $SourceDirectory -Filter 'Export-SwpEntra*.ps1' | Where-Object Name -notin @(
         'Export-SwpEntraRecentAppRegistrations.ps1', 'Export-SwpEntraPendingGuestInvitations.ps1'))
-    Assert-SwpEqual $scripts.Count 20 'Number of new standalone script files'
+    # Includes the December 6–8 additions from both merged branches.
+    Assert-SwpEqual $scripts.Count 22 'Number of new standalone script files'
     foreach ($file in $scripts) {
         $tokens = $null; $errors = $null
         [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors)
@@ -238,6 +239,20 @@ try {
     Assert-SwpRejected { & $pqcApp -TenantId $tenant -ObjectId $id -CsvDirectory $out } '*lacks the required delegated scope*' 0
     $global:SwpBatchTestContext['Scopes'] = @('Application.Read.All')
 
+    # December 6: classification rather than identity-origin inference.
+    $global:SwpBatchTestContext['Scopes'] = @('User.Read.All')
+    Invoke-SwpCase UserTypeReview users @{ userType = 'Member' } @{ UserTypeReview = 'Member' }
+    Invoke-SwpCase UserTypeReview users @{ userType = 'Guest' } @{ UserTypeReview = 'Guest' }
+    Invoke-SwpCase UserTypeReview users @{} @{ UserTypeReview = 'MissingOrNotVisible' }
+    Invoke-SwpCase UserTypeReview users @{ userType = 42 } @{ UserTypeReview = 'Invalid' }
+    Invoke-SwpCase UserTypeReview users @{ userType = 'Other' } @{ UserTypeReview = 'Unexpected' }
+    $typePath = Join-Path $SourceDirectory 'Export-SwpEntraUserTypeReview.ps1'
+    $global:SwpBatchTestContext['Scopes'] = @('User.ReadBasic.All')
+    Assert-SwpRejected { & $typePath -TenantId $tenant -ObjectId $id -CsvDirectory $out } '*lacks the required delegated scope*' 0
+    $global:SwpBatchTestContext['Scopes'] = @('User.Read.All')
+
+    # Restore application scope after the December 6 user-type cases.
+    $global:SwpBatchTestContext['Scopes'] = @('Application.Read.All')
     Invoke-SwpCase AppIdentifierUriCoverage applications @{ identifierUris = @('api://private-lab-uri','https://api.mylab.dev') } @{ IdentifierUriStatus = 'Present'; IdentifierUriCount = '2' }
     Invoke-SwpCase AppIdentifierUriCoverage applications @{ identifierUris = @() } @{ IdentifierUriStatus = 'Empty'; IdentifierUriCount = '0' }
     Invoke-SwpCase AppIdentifierUriCoverage applications @{} @{ IdentifierUriStatus = 'Unavailable'; IdentifierUriCount = '' }
@@ -253,6 +268,17 @@ try {
     $global:SwpBatchTestContext['Scopes'] = @('Application.Read.All')
     $global:SwpBatchTestFailId = $id2.ToString()
     Assert-SwpRejected { & $uriApp -TenantId $tenant -ObjectId @($id, $id2) -CsvDirectory $out } '*No partial report was written*' 2
+    $global:SwpBatchTestFailId = ''
+    Invoke-SwpCase AppFallbackClientReview applications @{ isFallbackPublicClient = $true } @{ FallbackClientType = 'PublicClient' }
+    Invoke-SwpCase AppFallbackClientReview applications @{ isFallbackPublicClient = $false } @{ FallbackClientType = 'ConfidentialClient' }
+    Invoke-SwpCase AppFallbackClientReview applications @{ isFallbackPublicClient = 'false' } @{ FallbackClientType = 'Unknown' }
+    Invoke-SwpCase AppFallbackClientReview applications @{} @{ FallbackClientType = 'Unknown' }
+    $fallbackApp = Join-Path $SourceDirectory 'Export-SwpEntraAppFallbackClientReview.ps1'
+    $global:SwpBatchTestContext['Scopes'] = @('User.Read.All')
+    Assert-SwpRejected { & $fallbackApp -TenantId $tenant -ObjectId $id -CsvDirectory $out } '*lacks the required delegated scope*' 0
+    $global:SwpBatchTestContext['Scopes'] = @('Application.Read.All')
+    $global:SwpBatchTestFailId = $id2.ToString()
+    Assert-SwpRejected { & $fallbackApp -TenantId $tenant -ObjectId @($id, $id2) -CsvDirectory $out } '*No partial report was written*' 2
     $global:SwpBatchTestFailId = ''
     $permissionFixture = @(@{ resourceAppId = $id2.ToString(); resourceAccess = @(@{id=$id.ToString();type='Scope'}, @{id=$id2.ToString();type='Role'}) })
     Invoke-SwpCase AppRequestedPermissionReview applications @{ requiredResourceAccess = $permissionFixture } @{ RequestStatus = 'Present'; ResourceCount = '1'; ScopeCount = '1'; RoleCount = '1' }

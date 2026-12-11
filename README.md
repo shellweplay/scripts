@@ -142,12 +142,25 @@ Lab validation pending. Mocked fixture cases added; exact-head CI pending.
 
 [AD Kerberos configuration](active-directory/Export-SwpADKerberosEncryptionReview.ps1) and [Entra application public certificate review](entra-id/Export-SwpEntraAppCertificateCryptoReview.ps1) inventory configured identity evidence, not actual negotiated cryptography or PQC compliance. Both Lab validation pending. See the [initiative](https://github.com/OmarNuno/shellweplay/issues/31).
 
+## December 6 identity reports
+
+- [AD account-level logon script coverage](active-directory/Export-SwpADLogonScriptCoverage.ps1): aggregate scriptPath coverage in an approved OU.
+- [Entra user type review](entra-id/Export-SwpEntraUserTypeReview.ps1): classification for an approved user roster.
+
+Both v1.0.0, Lab validation pending. Offline fixtures added; no live directory access.
 ## December 5 identity reports
 
 - [AD user description coverage](active-directory/Export-SwpADUserDescriptionCoverage.ps1): aggregate documentation coverage for visible users in an authorized OU. [Guide](https://shellweplay.vercel.app/scripts/ad-user-description-coverage).
 - [Entra App ID URI coverage](entra-id/Export-SwpEntraAppIdentifierUriCoverage.ps1): selected app registrations, identifier URI count and collection status; no URI values. [Guide](https://shellweplay.vercel.app/scripts/entra-app-identifier-uri-coverage).
 
 Both v1.0.0, Lab validation pending. Offline mocked fixture cases added; exact-head CI pending.
+
+## December 7 identity reports
+
+- [AD user lockout review](active-directory/Export-SwpADUserLockoutReview.ps1): aggregate visible lockout states on an approved AD DS server. [Guide](https://shellweplay.vercel.app/scripts/ad-user-lockout-review).
+- [Entra application fallback client review](entra-id/Export-SwpEntraAppFallbackClientReview.ps1): configured fallback client type for approved application IDs. [Guide](https://shellweplay.vercel.app/scripts/entra-app-fallback-client-review).
+
+Both v1.0.0, Lab validation pending. Mocked fixtures added; exact-head CI pending. No live queries.
 
 ## December 8 identity reports
 
