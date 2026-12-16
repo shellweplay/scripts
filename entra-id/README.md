@@ -66,6 +66,86 @@ See the embedded help and website guides for the complete parameters and limits,
 plus Microsoft's [Graph authentication documentation](https://learn.microsoft.com/en-us/powershell/microsoftgraph/authentication-commands),
 [member endpoint documentation](https://learn.microsoft.com/en-us/graph/api/group-list-members?view=graph-rest-1.0),
 and [owner endpoint documentation](https://learn.microsoft.com/en-us/graph/api/group-list-owners?view=graph-rest-1.0).
+## November 2026 launch reports
+
+Each Entra report requires explicitly approved object IDs and a verified delegated Graph context in the specified tenant. Reports are read-only and export selected status fields to local CSV.
+
+| Script | Purpose | Website guide |
+| --- | --- | --- |
+| [`Export-SwpEntraRosterAccountState.ps1`](Export-SwpEntraRosterAccountState.ps1) | Check the reported enabled state for a selected onboarding, transfer, or offboarding roster. | [Guide](https://shellweplay.vercel.app/scripts/entra-roster-account-state) |
+| [`Export-SwpEntraOrganizationProfileGaps.ps1`](Export-SwpEntraOrganizationProfileGaps.ps1) | Find missing department, job title, and office fields on a known roster without copying field values. | [Guide](https://shellweplay.vercel.app/scripts/entra-organization-profile-gaps) |
+| [`Export-SwpEntraPrimaryMailReview.ps1`](Export-SwpEntraPrimaryMailReview.ps1) | Review whether the Graph mail field is populated and how it compares with the sign-in name, without exporting either value. | [Guide](https://shellweplay.vercel.app/scripts/entra-primary-mail-review) |
+| [`Export-SwpEntraUsageLocationReadiness.ps1`](Export-SwpEntraUsageLocationReadiness.ps1) | Check whether selected users have a usage location in the expected two-letter form before a licensing review. | [Guide](https://shellweplay.vercel.app/scripts/entra-usage-location-readiness) |
+| [`Export-SwpEntraLicenseAssignmentPresence.ps1`](Export-SwpEntraLicenseAssignmentPresence.ps1) | See whether Graph reports any assigned license SKU for each selected user before investigating entitlement or onboarding gaps. | [Guide](https://shellweplay.vercel.app/scripts/entra-license-assignment-presence) |
+| [`Export-SwpEntraHybridSyncFreshness.ps1`](Export-SwpEntraHybridSyncFreshness.ps1) | Review the last recorded sync timestamp for selected hybrid users against a configurable elapsed-day threshold. | [Guide](https://shellweplay.vercel.app/scripts/entra-hybrid-sync-freshness) |
+| [`Export-SwpEntraPreferredLanguageReadiness.ps1`](Export-SwpEntraPreferredLanguageReadiness.ps1) | Check if the preferredLanguage field is populated before planning communications to a selected roster. | [Guide](https://shellweplay.vercel.app/scripts/entra-preferred-language-readiness) |
+| [`Export-SwpEntraGroupDocumentationGaps.ps1`](Export-SwpEntraGroupDocumentationGaps.ps1) | Check selected groups for missing descriptions or names without exposing the contents of either. | [Guide](https://shellweplay.vercel.app/scripts/entra-group-documentation-gaps) |
+| [`Export-SwpEntraGroupMailReadiness.ps1`](Export-SwpEntraGroupMailReadiness.ps1) | Cross-check mailEnabled and mail field presence for selected groups before handing off an email-address review. | [Guide](https://shellweplay.vercel.app/scripts/entra-group-mail-readiness) |
+| [`Export-SwpEntraGroupExpirationReview.ps1`](Export-SwpEntraGroupExpirationReview.ps1) | Check the policy-reported expiry of selected Microsoft 365 groups against a configurable review window. | [Guide](https://shellweplay.vercel.app/scripts/entra-group-expiration-review) |
+
+Live directory validation is pending. Do not infer a complete inventory or use these reports alone to change identity state.
+
+## Hybrid link coverage
+
+[Export-SwpEntraHybridLinkCoverage.ps1](Export-SwpEntraHybridLinkCoverage.ps1) reads an approved roster of up to 250 unique user GUIDs using PowerShell 7, Microsoft.Graph.Authentication and approved delegated User.Read.All in the intended Global Process-scoped tenant. Supply `-TenantId`, `-ObjectId`, and an existing `-CsvDirectory`. CSV: ObjectId, SyncState, ImmutableIdReview, ReportAsOfUtc. No raw anchor values, no matching or remediation; null does not prove never synced. Lab validation pending. See embedded help for a fictional example.
+
+
+## November 29 — dynamic group state
+
+[Export-SwpEntraDynamicGroupState.ps1](Export-SwpEntraDynamicGroupState.ps1) — Reports dynamic or assigned membership and configured On/Paused processing for up to 250 approved group GUIDs. PowerShell 7, Microsoft.Graph.Authentication, delegated Group.Read.All. No rule text or members requested. Configured state is not proof of successful evaluation or effective access. Lab validation pending. [Guide](https://shellweplay.vercel.app/scripts/entra-dynamic-group-state).
+
+## November 30 — application audience review
+
+[Export-SwpEntraAppAudienceReview.ps1](Export-SwpEntraAppAudienceReview.ps1) reads configured signInAudience for 1–250 approved application object IDs in a verified Global Process delegated session. PowerShell 7, Microsoft.Graph.Authentication, approved Application.Read.All. CSV: ObjectId, ApplicationClientId, AppName, ObjectType, SignInAudience, AudienceReview, ReportAsOfUtc. No credentials, tenant-wide discovery or writes. Configuration does not prove effective authorization or actual sign-ins. Lab validation pending. See embedded help for fictional mylab.dev example.
+
+## December 1 — enterprise application assignment requirement
+
+[Export-SwpEntraAppAssignmentRequirement.ps1](Export-SwpEntraAppAssignmentRequirement.ps1) reads the configured appRoleAssignmentRequired flag for 1–250 approved service principal object IDs. PowerShell 7, Microsoft.Graph.Authentication, delegated Application.Read.All, matching Global Process context and sufficient visibility. True, False and Unknown are distinct. No assignments or credentials read; configuration is not effective access. Lab validation pending. See embedded fictional mylab.dev example.
+
+## December 2 — password timestamp review
+
+[Export-SwpEntraPasswordTimestampReview.ps1](Export-SwpEntraPasswordTimestampReview.ps1) reads the Entra password creation/change timestamp for 1–250 approved user IDs, with approved delegated User.Read.All, PowerShell 7 and Microsoft.Graph.Authentication. CSV: ObjectId, PasswordTimestampUtc, AgeDays, TimestampStatus, ReportAsOfUtc. Missing, invalid and future timestamps are not zero age. Not evidence of password expiry, actual authentication, or upstream password age. Lab validation pending. See embedded help for mylab.dev examples.
+
+## December 3 — user creation timestamp review
+
+[Export-SwpEntraUserCreationTimestampReview.ps1](Export-SwpEntraUserCreationTimestampReview.ps1) reviews recorded Entra creation times for 1–250 approved user GUIDs. PowerShell 7, Microsoft.Graph.Authentication, approved delegated User.Read.All in a matching Global Process session. CSV: ObjectId, CreatedDateTimeUtc, AccountAgeDays, TimestampStatus, ReportAsOfUtc. Missing, invalid and future timestamps do not become zero age. For synced users this is Entra creation, not original AD creation. Lab validation pending. [Guide](https://shellweplay.vercel.app/scripts/entra-user-creation-timestamp-review).
+
+## December 4 report
+
+- [Export-SwpEntraServicePrincipalAccountState.ps1](Export-SwpEntraServicePrincipalAccountState.ps1) — Review reported enabled state for approved service principal object IDs. [Guide](https://shellweplay.vercel.app/scripts/entra-service-principal-account-state). Lab validation pending.
+
+## Post-Quantum Identity Readiness
+
+[Application public certificate cryptography review](Export-SwpEntraAppCertificateCryptoReview.ps1): approved application object GUIDs; parse available public certificates in memory to identify algorithms, not expiry-window or creation-window inventory. PowerShell 7, delegated Application.Read.All, no tenant enumeration or credential secret export. Lab validation pending.
+
+## December 6 — user type review
+
+[Export-SwpEntraUserTypeReview.ps1](Export-SwpEntraUserTypeReview.ps1) classifies Member, Guest, missing/unreadable, unexpected and invalid userType for up to 250 approved user GUIDs. PowerShell 7, Microsoft.Graph.Authentication and approved delegated User.Read.All. No inference of identity origin or effective access. Lab validation pending. [Guide](https://shellweplay.vercel.app/scripts/entra-user-type-review).
+## December 5: App ID URI configuration coverage
+
+[Export-SwpEntraAppIdentifierUriCoverage.ps1](Export-SwpEntraAppIdentifierUriCoverage.ps1) — v1.0.0. Review 1–250 approved application object GUIDs; count configured identifierUris without exporting URI values. Present, Empty, Unavailable or Malformed; blank count for unknown data. Empty may be normal. No scope, consent, access or URI correctness assessment. PowerShell 7, Microsoft.Graph.Authentication, approved delegated Application.Read.All, matching Global Process context and object visibility. No sign-in by script; no partial CSV on read failure. Lab validation pending; offline fixtures added.
+
+```powershell
+Connect-MgGraph -TenantId '11111111-1111-4111-8111-111111111111' -Scopes 'Application.Read.All' -ContextScope Process -Environment Global
+./Export-SwpEntraAppIdentifierUriCoverage.ps1 -TenantId '11111111-1111-4111-8111-111111111111' -ObjectId '22222222-2222-4222-8222-222222222222' -CsvDirectory './Reports'
+```
+
+## December 7 — application fallback client review
+
+[Export-SwpEntraAppFallbackClientReview.ps1](Export-SwpEntraAppFallbackClientReview.ps1) v1.0.0: read isFallbackPublicClient for 1–250 approved app registration object GUIDs with PowerShell 7, Microsoft.Graph.Authentication and approved delegated Application.Read.All in a verified Global Process session. CSV: ObjectId, ApplicationClientId, AppName, ObjectType, FallbackClientType, ReportAsOfUtc. PublicClient, ConfidentialClient and Unknown are distinct. Configuration does not prove actual OAuth flow or effective access. No credentials or grants read. Lab validation pending. See embedded mylab.dev example.
+
+## December 8 — requested API permissions
+
+[Export-SwpEntraAppRequestedPermissionReview.ps1](Export-SwpEntraAppRequestedPermissionReview.ps1) counts configured resource entries, delegated Scope entries and application Role entries for 1–250 approved application object IDs. PowerShell 7, Microsoft.Graph.Authentication, delegated Application.Read.All, verified Global Process context. Unknown or malformed collections have blank counts; explicit empty has zero counts. No grants, permission IDs or credentials exported; configuration is not consent or effective access. Lab validation pending.
+
+```powershell
+Connect-MgGraph -TenantId '11111111-1111-4111-8111-111111111111' -Scopes 'Application.Read.All' -ContextScope Process -Environment Global
+./Export-SwpEntraAppRequestedPermissionReview.ps1 -TenantId '11111111-1111-4111-8111-111111111111' -ObjectId '22222222-2222-4222-8222-222222222222' -CsvDirectory './Reports'
+```
+
+## December 9 — Entra redirect URI platform coverage
+
+[Export-SwpEntraAppRedirectUriCoverage.ps1](Export-SwpEntraAppRedirectUriCoverage.ps1) — For approved app object IDs, count returned web, SPA and public-client redirect URIs independently, separating empty, unavailable and malformed collections. PowerShell 7, Graph Authentication and approved delegated Application.Read.All. No URI values, credentials or effective-access claims. Lab validation pending.
 
 ## November 25, 2026 reports — lab validation pending
 
@@ -80,7 +160,7 @@ Connect-MgGraph -TenantId '11111111-1111-4111-8111-111111111111' -Scopes 'User.R
 Disconnect-MgGraph
 ```
 
-The app report prompts when DaysBack is omitted. It scans current applications, not deleted objects, and includes derived types. Owners are current metadata, not creators. A failed owner lookup does not count as zero; known IDs/types survive a later-page failure. The guest report selects Guest objects and checks PendingAcceptance, not invitation send time or proof of never redeeming. MinimumAccountAgeDays defaults to zero, including unknown creation ages. Both reports follow all returned pages within explicit bounds; a failed main collection aborts. CSV uses UTC date, no overwrite, [null] for unavailable cells, and formula protection. Neither report exports secret values or raw certificate/key material; neither queries audit logs or sign-ins. Graph visibility and eventual consistency still apply; no additional license-dependent API is requested. See embedded help for Microsoft references and parameters. Website guides are proposed separately and are not live yet.
+The app report prompts when DaysBack is omitted. It scans current applications, not deleted objects, and includes derived types. Owners are current metadata, not creators. A failed owner lookup does not count as zero; known IDs/types survive a later-page failure. The guest report selects Guest objects and checks PendingAcceptance, not invitation send time or proof of never redeeming. MinimumAccountAgeDays defaults to zero, including unknown creation ages. Both reports follow all returned pages within explicit bounds; a failed main collection aborts. CSV uses UTC date, no overwrite, [null] for unavailable cells, and formula protection. Neither report exports secret values or raw certificate/key material; neither queries audit logs or sign-ins. Graph visibility and eventual consistency still apply; no additional license-dependent API is requested. See embedded help for Microsoft references and parameters. The matching website guides were merged in website PR #16; live tenant validation remains pending.
 
 ### Recent app registrations v1.1.0 — credential metadata
 
