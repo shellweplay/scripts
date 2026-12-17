@@ -198,3 +198,10 @@ Both v1.0.0, Lab validation pending. Mocked fixtures added; no live directory ac
 - [Entra redirect URI platform coverage](entra-id/Export-SwpEntraAppRedirectUriCoverage.ps1): per-platform redirect counts for approved application IDs.
 
 Both v1.0.0; Lab validation pending. Mocked fixtures added; exact-head CI pending.
+
+## November 26 identity reports
+
+| Script | Purpose | Guide | Validation |
+| --- | --- | --- | --- |
+| [Export-SwpADExpiringUserAccounts.ps1](active-directory/Export-SwpADExpiringUserAccounts.ps1) | Upcoming AD account expiration in a selected OU; not password expiry. | [AD account expiration](https://shellweplay.vercel.app/scripts/ad-expiring-user-accounts) | Lab validation pending |
+| [Export-SwpEntraAppCredentialExpiry.ps1](entra-id/Export-SwpEntraAppCredentialExpiry.ps1) | Credential validity-end window across all visible current app registrations, regardless of creation date. | [Entra app credential expiry](https://shellweplay.vercel.app/scripts/entra-app-credential-expiry) | Lab validation pending |
