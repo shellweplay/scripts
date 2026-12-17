@@ -73,8 +73,38 @@ function Assert-SwpRejected {
 try {
     $scripts = @(Get-ChildItem -LiteralPath $SourceDirectory -Filter 'Export-SwpEntra*.ps1' | Where-Object Name -notin @(
         'Export-SwpEntraRecentAppRegistrations.ps1', 'Export-SwpEntraPendingGuestInvitations.ps1'))
-    # Includes the December 6–9 additions from both merged branches.
-    Assert-SwpEqual $scripts.Count 23 'Number of new standalone script files'
+    # Require every previously published report and this pair's new report by name.
+    # Parse all discovered scripts below so later additions do not require a fragile fixed count.
+    $requiredScripts = @(
+        'Export-SwpEntraAppAssignmentRequirement.ps1',
+        'Export-SwpEntraAppAudienceReview.ps1',
+        'Export-SwpEntraAppCertificateCryptoReview.ps1',
+        'Export-SwpEntraAppCredentialExpiry.ps1',
+        'Export-SwpEntraAppFallbackClientReview.ps1',
+        'Export-SwpEntraAppIdentifierUriCoverage.ps1',
+        'Export-SwpEntraAppRedirectUriCoverage.ps1',
+        'Export-SwpEntraAppRequestedPermissionReview.ps1',
+        'Export-SwpEntraDynamicGroupState.ps1',
+        'Export-SwpEntraGroupDocumentationGaps.ps1',
+        'Export-SwpEntraGroupExpirationReview.ps1',
+        'Export-SwpEntraGroupMailReadiness.ps1',
+        'Export-SwpEntraHybridLinkCoverage.ps1',
+        'Export-SwpEntraHybridSyncFreshness.ps1',
+        'Export-SwpEntraLicenseAssignmentPresence.ps1',
+        'Export-SwpEntraOrganizationProfileGaps.ps1',
+        'Export-SwpEntraPasswordTimestampReview.ps1',
+        'Export-SwpEntraPreferredLanguageReadiness.ps1',
+        'Export-SwpEntraPrimaryMailReview.ps1',
+        'Export-SwpEntraRosterAccountState.ps1',
+        'Export-SwpEntraServicePrincipalAccountState.ps1',
+        'Export-SwpEntraUsageLocationReadiness.ps1',
+        'Export-SwpEntraUserCreationTimestampReview.ps1',
+        'Export-SwpEntraUserTypeReview.ps1'
+    )
+    foreach ($required in $requiredScripts) {
+        if ($required -notin $scripts.Name) { throw "Required standalone report missing: $required" }
+    }
+    Assert-SwpEqual @($scripts.Name | Sort-Object -Unique).Count $scripts.Count 'Unique standalone report filenames'
     foreach ($file in $scripts) {
         $tokens = $null; $errors = $null
         [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors)
