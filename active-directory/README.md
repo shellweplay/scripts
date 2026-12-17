@@ -218,3 +218,11 @@ Output is confidential. For machine joins, note that formula-like text is prefix
 Defaults: 30 days, Subtree, both enabled and disabled. Optional EnabledOnly, OneLevel, MaxRecords and PageSize. The dated UTF-8 AD_ExpiringUserAccounts_yyyy-MM-dd.csv is created only after the query completes, never overwritten, and header-only if empty. Fields and limitations are in the script help; all dates use UTC, days are fractional. A bound exceeded or invalid returned candidate fails the report. The report cannot see unreadable attributes and is not a forest inventory. Validate known expiration dates (including both never-expire sentinels), OU scope and disabled accounts in a lab.
 
 Reference: [accountExpires](https://learn.microsoft.com/en-us/windows/win32/adschema/a-accountexpires) and [Get-ADUser](https://learn.microsoft.com/en-us/powershell/module/activedirectory/get-aduser).
+
+## Password-never-expires flag totals (v1.0.0)
+
+[Export-SwpADPasswordNeverExpiresTotals.ps1](Export-SwpADPasswordNeverExpiresTotals.ps1) counts the flag by NeverExpires, FlagNotSet and Unknown, including disabled users. It is not an effective password-expiry or compliance report. No account identifiers are exported. Lab validation pending.
+
+```powershell
+./Export-SwpADPasswordNeverExpiresTotals.ps1 -SearchBase 'OU=Lab,DC=mylab,DC=dev' -Server 'dc01.mylab.dev' -OutputDirectory './Reports'
+```

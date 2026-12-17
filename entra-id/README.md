@@ -244,3 +244,12 @@ Connect-MgGraph -TenantId '11111111-1111-4111-8111-111111111111' -Scopes 'Applic
 The fictional mylab.dev tenant GUID must be replaced locally. Default: future 30-day validity-end window; IncludeExpired also includes already-expired credentials. Unknown/invalid dates are retained regardless of window. CoverageWarning rows distinguish unavailable, incomplete and limited metadata; they are not credentials. One dated Entra_AppCredentialExpiry_yyyy-MM-dd.csv, UTF-8, never overwrites, header-only if no rows. See complete help for columns and bounds. The Graph collection endpoint returns metadata; raw certificate data is only available through a single-object selection, which is not used. Secret hints and secret values are never exported. Credential validity is not application usage, health, or upload time; a custom identifier is not a verified thumbprint. Current application objects only, including derived types; not an atomic snapshot or a full workload identity inventory. Validate known expiry dates, permissions and coverage warnings in a lab.
 
 References: [List applications](https://learn.microsoft.com/en-us/graph/api/application-list?view=graph-rest-1.0), [keyCredential](https://learn.microsoft.com/en-us/graph/api/resources/keycredential?view=graph-rest-1.0), [passwordCredential](https://learn.microsoft.com/en-us/graph/api/resources/passwordcredential?view=graph-rest-1.0).
+
+## Employee ID coverage (v1.0.0)
+
+[Export-SwpEntraEmployeeIdCoverage.ps1](Export-SwpEntraEmployeeIdCoverage.ps1) reads employeeId only for 1–250 approved user GUIDs with delegated User.Read.All and exports ObjectId, EmployeeIdReview and ReportAsOfUtc. The value itself is never exported. Presence is not proof of HR accuracy or uniqueness. Lab validation pending.
+
+```powershell
+Connect-MgGraph -TenantId '11111111-1111-4111-8111-111111111111' -Scopes 'User.Read.All' -ContextScope Process -Environment Global
+./Export-SwpEntraEmployeeIdCoverage.ps1 -TenantId '11111111-1111-4111-8111-111111111111' -ObjectId '22222222-2222-4222-8222-222222222222' -CsvDirectory './Reports'
+```

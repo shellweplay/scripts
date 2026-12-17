@@ -205,3 +205,12 @@ Both v1.0.0; Lab validation pending. Mocked fixtures added; exact-head CI pendin
 | --- | --- | --- | --- |
 | [Export-SwpADExpiringUserAccounts.ps1](active-directory/Export-SwpADExpiringUserAccounts.ps1) | Upcoming AD account expiration in a selected OU; not password expiry. | [AD account expiration](https://shellweplay.vercel.app/scripts/ad-expiring-user-accounts) | Lab validation pending |
 | [Export-SwpEntraAppCredentialExpiry.ps1](entra-id/Export-SwpEntraAppCredentialExpiry.ps1) | Credential validity-end window across all visible current app registrations, regardless of creation date. | [Entra app credential expiry](https://shellweplay.vercel.app/scripts/entra-app-credential-expiry) | Lab validation pending |
+
+## November 27, 2026 reports
+
+| Script | Purpose | Website guide | Validation |
+| --- | --- | --- | --- |
+| [Export-SwpADPasswordNeverExpiresTotals.ps1](active-directory/Export-SwpADPasswordNeverExpiresTotals.ps1) | Count the password-never-expires flag in an authorized OU. | [Guide](https://shellweplay.vercel.app/scripts/ad-password-never-expires-totals) | Lab validation pending |
+| [Export-SwpEntraEmployeeIdCoverage.ps1](entra-id/Export-SwpEntraEmployeeIdCoverage.ps1) | Check employee ID field presence for an approved roster without exporting values. | [Guide](https://shellweplay.vercel.app/scripts/entra-employee-id-coverage) | Lab validation pending |
+
+Run the existing offline fixture suites above. No live lab results yet.

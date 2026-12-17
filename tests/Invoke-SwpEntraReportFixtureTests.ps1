@@ -58,6 +58,7 @@ function Invoke-SwpCase {
     }
     if ($rows[0].ReportAsOfUtc -notmatch '\+00:00$') { throw 'Expected UTC report timestamp.' }
     if ($Report -eq 'HybridLinkCoverage' -and (Get-Content -LiteralPath $summary.CsvPath -Raw) -match 'fictional-anchor') { throw 'Anchor leaked.' }
+    if ($Report -eq 'EmployeeIdCoverage' -and (Get-Content -LiteralPath $summary.CsvPath -Raw) -match 'PRIVATE_FIXTURE') { throw 'Employee ID leaked into CSV.' }
     Remove-Item -LiteralPath $summary.CsvPath
 }
 function Assert-SwpRejected {
@@ -85,6 +86,7 @@ try {
         'Export-SwpEntraAppRedirectUriCoverage.ps1',
         'Export-SwpEntraAppRequestedPermissionReview.ps1',
         'Export-SwpEntraDynamicGroupState.ps1',
+        'Export-SwpEntraEmployeeIdCoverage.ps1',
         'Export-SwpEntraGroupDocumentationGaps.ps1',
         'Export-SwpEntraGroupExpirationReview.ps1',
         'Export-SwpEntraGroupMailReadiness.ps1',
@@ -111,6 +113,10 @@ try {
         if ($errors.Count -gt 0) { throw "PowerShell parser error: $($file.Name) / $($errors[0])" }
     }
 
+    Invoke-SwpCase EmployeeIdCoverage users @{ employeeId = '=PRIVATE_FIXTURE' } @{ EmployeeIdReview = 'Present' }
+    Invoke-SwpCase EmployeeIdCoverage users @{ employeeId = ' ' } @{ EmployeeIdReview = 'Missing or unreturned' }
+    Invoke-SwpCase EmployeeIdCoverage users @{} @{ EmployeeIdReview = 'Missing or unreturned' }
+    Invoke-SwpCase EmployeeIdCoverage users @{ employeeId = 123 } @{ EmployeeIdReview = 'Unexpected type' }
     Invoke-SwpCase RosterAccountState users @{ accountEnabled = $false; userType = 'Member' } @{ AccountState = 'Disabled'; UserType = 'Member' }
     Invoke-SwpCase RosterAccountState users @{ accountEnabled = 'false'; userType = 'Other' } @{ AccountState = 'Unknown'; UserType = 'Unknown' }
     Invoke-SwpCase OrganizationProfileGaps users @{ department = 'Sales'; jobTitle = '  ' } @{
