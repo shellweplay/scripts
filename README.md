@@ -13,10 +13,33 @@ and matching copy/download controls.
 | [Connect-SwpEntra.ps1](entra-id/Connect-SwpEntra.ps1) | Connect explicitly to the intended Entra tenant with selected delegated read scopes. | [Connect to Entra](https://shellweplay.vercel.app/scripts/entra-connect) | Preview; live tenant validation pending |
 | [Get-SwpEntraUser.ps1](entra-id/Get-SwpEntraUser.ps1) | Inspect one selected Entra user or an explicit bounded filter. | [Entra user details](https://shellweplay.vercel.app/scripts/entra-user) | Preview; live tenant validation pending |
 | [Get-SwpEntraGroupReport.ps1](entra-id/Get-SwpEntraGroupReport.ps1) | Report one group's visible owners and direct or flat transitive members. | [Entra group report](https://shellweplay.vercel.app/scripts/entra-group-report) | Preview; live tenant validation pending |
+| [Export-SwpEntraRecentAppRegistrations.ps1](entra-id/Export-SwpEntraRecentAppRegistrations.ps1) | Current applications registered in a UTC lookback window, with current owners and certificate/client-secret metadata in a companion CSV. | [Recent app registrations](https://shellweplay.vercel.app/scripts/entra-recent-app-registrations) | v1.1.0; lab validation pending |
+| [Export-SwpEntraPendingGuestInvitations.ps1](entra-id/Export-SwpEntraPendingGuestInvitations.ps1) | Current guests pending acceptance, with account/state dates and optional account age. | [Pending guest invitations](https://shellweplay.vercel.app/scripts/entra-pending-guest-invitations) | Lab validation pending |
 | [ShellWePlay.Prompt.ps1](powershell/ShellWePlay.Prompt.ps1) | Add a local date/time prompt to the current PowerShell session. | [Shell Lab](https://shellweplay.vercel.app/shell-lab) | Interactive Windows/terminal validation pending |
 
 Category documentation: [Active Directory](active-directory/README.md),
 [Entra ID](entra-id/README.md), and [PowerShell customization](powershell/README.md).
+
+## Improving an existing script
+
+Keep one maintained script for each operational question. Add related fields,
+filters, or output details to that script when its purpose and query scope remain
+the same. Create a separate script when the question or scope changes materially.
+For example, credential details belong in the recent app-registration report;
+finding credentials that expire soon across all applications would be a distinct
+report, because app creation age must not exclude older applications.
+
+Keep filenames stable. Record the version and revision notes in the complete
+script and use Git history to retain earlier revisions; do not create `_v2`,
+`_new`, or `_final` copies. Use patch versions for fixes, minor versions for
+compatible additions, and major versions for breaking parameter, output, or
+behavior changes with migration notes. Document any added CSV columns or files.
+
+Continue the existing PR while it is open. After it is merged, use a new focused
+PR against the same script. Each revision includes updated help, examples,
+meaningful offline checks, and the matching website guide and exact source pin.
+Keep lab-validation status explicit; passing mocked checks does not validate a
+script against a live directory.
 
 ## Read before running
 
@@ -94,6 +117,94 @@ Run in an authorized lab first and keep local exports access-controlled.
 
 Run the five offline PowerShell fixtures with `pwsh -NoProfile -File ./tests/Invoke-SwpUtilityFixtureTests.ps1`.
 No live AD or Splunk validation is claimed. The SPL recipe is not PowerShell.
+
+## November 28 daily reports
+
+- [AD manager reference coverage](active-directory/Export-SwpADManagerReferenceCoverage.ps1): aggregate counts in an authorized OU; no manager DNs exported.
+- [Entra hybrid link coverage](entra-id/Export-SwpEntraHybridLinkCoverage.ps1): approved roster, sync flag and immutable-ID presence only; no anchor values exported.
+
+Both v1.0.0, Lab validation pending. See category guides and offline fixture suites.
+
+
+## November 29 identity reports
+
+| Script | Purpose | Guide | Validation |
+| --- | --- | --- | --- |
+| [Export-SwpADPasswordAgeReview.ps1](active-directory/Export-SwpADPasswordAgeReview.ps1) | Password age buckets in an authorized OU | [Guide](https://shellweplay.vercel.app/scripts/ad-password-age-review) | Lab validation pending |
+| [Export-SwpEntraDynamicGroupState.ps1](entra-id/Export-SwpEntraDynamicGroupState.ps1) | Dynamic membership processing configuration | [Guide](https://shellweplay.vercel.app/scripts/entra-dynamic-group-state) | Lab validation pending |
+
+## November 30 identity reports
+
+- [AD user SPN coverage](active-directory/Export-SwpADUserSpnCoverage.ps1): aggregate user SPN presence by enabled state in an authorized OU. [Guide](https://www.shellweplay.com/scripts/ad-user-spn-coverage).
+- [Entra application audience review](entra-id/Export-SwpEntraAppAudienceReview.ps1): configured sign-in audiences for approved application object IDs. [Guide](https://www.shellweplay.com/scripts/entra-app-audience-review).
+
+Both v1.0.0, Lab validation pending. Offline fixtures cover these reports; no live directory access.
+
+## December 1 identity reports
+
+- [AD UPN suffix coverage](active-directory/Export-SwpADUpnSuffixCoverage.ps1): count approved, other, unexpected and missing UPN shapes within an authorized OU; no UPN values exported. [Guide](https://www.shellweplay.com/scripts/ad-upn-suffix-coverage).
+- [Entra enterprise application assignment requirement](entra-id/Export-SwpEntraAppAssignmentRequirement.ps1): report the configured assignment-required flag for approved service principal IDs. [Guide](https://www.shellweplay.com/scripts/entra-app-assignment-requirement).
+
+Both v1.0.0, Lab validation pending. Offline fixtures added; no live access.
+
+## December 2 daily reports
+
+- [AD group scope distribution](active-directory/Export-SwpADGroupScopeDistribution.ps1): scoped aggregate counts; no group identities or membership lists.
+- [Entra password timestamp review](entra-id/Export-SwpEntraPasswordTimestampReview.ps1): approved roster of user IDs, selected password creation/change metadata, no credential values.
+
+Both read-only; Lab validation pending.
+
+## December 4 identity reports
+
+- [Export-SwpADPrimaryGroupCoverage.ps1](active-directory/Export-SwpADPrimaryGroupCoverage.ps1) — primary group RID coverage. [Guide](https://shellweplay.vercel.app/scripts/ad-primary-group-coverage).
+- [Export-SwpEntraServicePrincipalAccountState.ps1](entra-id/Export-SwpEntraServicePrincipalAccountState.ps1) — service principal account state. [Guide](https://shellweplay.vercel.app/scripts/entra-service-principal-account-state).
+
+Lab validation pending. Mocked fixture cases added; exact-head CI pending.
+
+## Post-Quantum Identity Readiness
+
+[AD Kerberos configuration](active-directory/Export-SwpADKerberosEncryptionReview.ps1) and [Entra application public certificate review](entra-id/Export-SwpEntraAppCertificateCryptoReview.ps1) inventory configured identity evidence, not actual negotiated cryptography or PQC compliance. Both Lab validation pending. See the [initiative](https://github.com/OmarNuno/shellweplay/issues/31).
+
+## December 6 identity reports
+
+- [AD account-level logon script coverage](active-directory/Export-SwpADLogonScriptCoverage.ps1): aggregate scriptPath coverage in an approved OU.
+- [Entra user type review](entra-id/Export-SwpEntraUserTypeReview.ps1): classification for an approved user roster.
+
+Both v1.0.0, Lab validation pending. Offline fixtures added; no live directory access.
+## December 5 identity reports
+
+- [AD user description coverage](active-directory/Export-SwpADUserDescriptionCoverage.ps1): aggregate documentation coverage for visible users in an authorized OU. [Guide](https://shellweplay.vercel.app/scripts/ad-user-description-coverage).
+- [Entra App ID URI coverage](entra-id/Export-SwpEntraAppIdentifierUriCoverage.ps1): selected app registrations, identifier URI count and collection status; no URI values. [Guide](https://shellweplay.vercel.app/scripts/entra-app-identifier-uri-coverage).
+
+Both v1.0.0, Lab validation pending. Offline mocked fixture cases added; exact-head CI pending.
+
+## December 7 identity reports
+
+- [AD user lockout review](active-directory/Export-SwpADUserLockoutReview.ps1): aggregate visible lockout states on an approved AD DS server. [Guide](https://shellweplay.vercel.app/scripts/ad-user-lockout-review).
+- [Entra application fallback client review](entra-id/Export-SwpEntraAppFallbackClientReview.ps1): configured fallback client type for approved application IDs. [Guide](https://shellweplay.vercel.app/scripts/entra-app-fallback-client-review).
+
+Both v1.0.0, Lab validation pending. Mocked fixtures added; exact-head CI pending. No live queries.
+
+## December 8 identity reports
+
+- [AD user delegation flag review](active-directory/Export-SwpADUserDelegationFlagReview.ps1): independent configured delegation flag counts in an authorized OU. [Guide](https://shellweplay.vercel.app/scripts/ad-user-delegation-flag-review).
+- [Entra application requested permission review](entra-id/Export-SwpEntraAppRequestedPermissionReview.ps1): counts configured API permission entries for approved app registrations, not granted consent. [Guide](https://shellweplay.vercel.app/scripts/entra-app-requested-permission-review).
+
+Both v1.0.0, Lab validation pending. Mocked fixtures added; no live directory access.
+
+## December 9 identity reports
+
+- [AD home directory coverage](active-directory/Export-SwpADHomeDirectoryCoverage.ps1): aggregate directory/drive configuration coverage.
+- [Entra redirect URI platform coverage](entra-id/Export-SwpEntraAppRedirectUriCoverage.ps1): per-platform redirect counts for approved application IDs.
+
+Both v1.0.0; Lab validation pending. Mocked fixtures added; exact-head CI pending.
+
+## November 26 identity reports
+
+| Script | Purpose | Guide | Validation |
+| --- | --- | --- | --- |
+| [Export-SwpADExpiringUserAccounts.ps1](active-directory/Export-SwpADExpiringUserAccounts.ps1) | Upcoming AD account expiration in a selected OU; not password expiry. | [AD account expiration](https://shellweplay.vercel.app/scripts/ad-expiring-user-accounts) | Lab validation pending |
+| [Export-SwpEntraAppCredentialExpiry.ps1](entra-id/Export-SwpEntraAppCredentialExpiry.ps1) | Credential validity-end window across all visible current app registrations, regardless of creation date. | [Entra app credential expiry](https://shellweplay.vercel.app/scripts/entra-app-credential-expiry) | Lab validation pending |
 
 ## November 27, 2026 reports
 

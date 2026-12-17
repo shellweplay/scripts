@@ -147,6 +147,78 @@ A report covers only the selected server and visible objects. It is not authoriz
 
 Output is confidential. For machine joins, note that formula-like text is prefixed with an apostrophe for safer spreadsheet handling. Keep lab validation separate from offline fixture results.
 
+## Manager reference coverage
+
+[Export-SwpADManagerReferenceCoverage.ps1](Export-SwpADManagerReferenceCoverage.ps1) counts nonblank and missing/unreturned manager references among visible user objects. Windows PowerShell 5.1, RSAT and OU/attribute read access required. OneLevel by default; Subtree is explicit. Use `-SearchBase 'OU=Lab,DC=mylab,DC=dev' -Server 'dc01.mylab.dev' -OutputDirectory './Reports'` with an existing folder. Local UTF-8 timestamped CSV: Field, Present, MissingOrNotVisible, Total. No manager resolution or actual manager DNs exported. Presence is not proof of reporting accuracy. Lab validation pending.
+
+
+## November 29 — password age review
+
+[Export-SwpADPasswordAgeReview.ps1](Export-SwpADPasswordAgeReview.ps1) — Counts recorded password-set age in one authorized OU. Windows PowerShell 5.1, RSAT ActiveDirectory and read access. Default 90 elapsed days; zero, older, newer and unknown are separate buckets. No identities or password values exported. Zero does not prove a password was never assigned; age is not inactivity or expiry. Lab validation pending. [Guide](https://shellweplay.vercel.app/scripts/ad-password-age-review).
+
+## November 30 — user SPN coverage
+
+[Export-SwpADUserSpnCoverage.ps1](Export-SwpADUserSpnCoverage.ps1) counts visible user objects with SPNs by enabled state in one authorized OU. Windows PowerShell 5.1, RSAT and delegated attribute read access; no SPN strings or names exported. OneLevel default, Subtree explicit. CSV: Bucket, Count, ReportAsOfUtc. Missing or not visible is not proof of absence; SPNs do not establish actual service usage or effective access. Lab validation pending. See embedded help for mylab.dev example.
+
+## December 1 — UPN suffix coverage
+
+[Export-SwpADUpnSuffixCoverage.ps1](Export-SwpADUpnSuffixCoverage.ps1) counts approved suffix, other suffix, unexpected shape and missing/unreturned UPN values in one authorized OU. Windows PowerShell 5.1, RSAT and read access. Supply `-ApprovedSuffix 'mylab.dev'`, `-SearchBase 'OU=Lab,DC=mylab,DC=dev'` and existing output directory. No names or suffixes exported. Simple shape check only; does not establish valid sign-in, uniqueness or verified domains. Lab validation pending.
+
+## December 2 — group scope distribution
+
+[Export-SwpADGroupScopeDistribution.ps1](Export-SwpADGroupScopeDistribution.ps1) counts the 12 combinations of Global, Universal, DomainLocal or Unknown scope and Security, Distribution or Unknown category in an approved OU. Windows PowerShell 5.1 and RSAT ActiveDirectory; delegated OU/groupType reads. CSV: GroupScope, GroupCategory, Count, ReportAsOfUtc. No names or member data; not effective access. Lab validation pending. See embedded help for mylab.dev examples.
+
+## December 3 — user SID history coverage
+
+[Export-SwpADUserSidHistoryCoverage.ps1](Export-SwpADUserSidHistoryCoverage.ps1) counts users with visible SIDHistory by enabled state. Windows PowerShell 5.1, RSAT and delegated OU/attribute read access. OneLevel by default, Subtree explicit. CSV: Bucket, Count, ReportAsOfUtc. No SID values or identities exported; presence is not proof of effective access or misuse. Lab validation pending. [Guide](https://shellweplay.vercel.app/scripts/ad-user-sid-history-coverage).
+
+## December 4 report
+
+- [Export-SwpADPrimaryGroupCoverage.ps1](Export-SwpADPrimaryGroupCoverage.ps1) — Count visible user primary group RID classifications without exporting account identities. [Guide](https://shellweplay.vercel.app/scripts/ad-primary-group-coverage). Lab validation pending.
+
+## Post-Quantum Identity Readiness
+
+[Kerberos encryption configuration review](Export-SwpADKerberosEncryptionReview.ps1): aggregate user-object configured masks and SPN presence within an explicit OU. Missing, zero and other bits are distinct; no actual encryption usage or PQC proof. Windows PowerShell 5.1 / RSAT; lab validation pending.
+
+## December 6 — account-level logon script coverage
+
+[Export-SwpADLogonScriptCoverage.ps1](Export-SwpADLogonScriptCoverage.ps1) counts configured, blank, missing/unreadable and invalid scriptPath values in an approved OU; no actual paths or identities exported. Windows PowerShell 5.1, RSAT and delegated read access. Configuration is not runtime evidence; no GPO inspection. Lab validation pending. [Guide](https://shellweplay.vercel.app/scripts/ad-logon-script-coverage).
+## December 5: AD user description coverage
+
+[Export-SwpADUserDescriptionCoverage.ps1](Export-SwpADUserDescriptionCoverage.ps1) — v1.0.0. Count populated, blank, missing/not visible and invalid user descriptions in an authorized OU. No account identities or descriptions exported. OneLevel by default; optional Subtree. Windows PowerShell 5.1, RSAT and delegated read access. Four UTC-stamped aggregate rows, including zero counts. Existing protected output folder; no overwrite. Presence does not establish documentation accuracy. Lab validation pending; offline fixtures added.
+
+```powershell
+.\Export-SwpADUserDescriptionCoverage.ps1 -SearchBase 'OU=Lab,DC=mylab,DC=dev' -OutputDirectory '.\Reports'
+```
+
+## December 7 — AD user lockout review
+
+[Export-SwpADUserLockoutReview.ps1](Export-SwpADUserLockoutReview.ps1) v1.0.0: aggregate visible user lockout states (LockedOut, NotLockedOut, Unknown) in an approved OU on an explicitly chosen AD DS server. Windows PowerShell 5.1, RSAT ActiveDirectory and delegated user/computed-state reads. OneLevel default; Subtree explicit. CSV: Bucket, Count, ReportAsOfUtc; no identities or lockout history. State can change during collection and differ by server. Lab validation pending. See embedded mylab.dev example.
+
+## December 8 — user delegation flags
+
+[Export-SwpADUserDelegationFlagReview.ps1](Export-SwpADUserDelegationFlagReview.ps1) counts three independent userAccountControl flags (TrustedForDelegation, AccountNotDelegated, TrustedToAuthForDelegation) as Set, Clear or Unknown. Nine rows, including zero counts. Counts across different flags overlap. Windows PowerShell 5.1, RSAT, delegated OU and attribute read access. OneLevel default, Subtree explicit. No identities or masks exported; not a complete delegation inventory or actual Kerberos usage. Lab validation pending.
+
+```powershell
+.\Export-SwpADUserDelegationFlagReview.ps1 -SearchBase 'OU=Lab,DC=mylab,DC=dev' -OutputDirectory '.\Reports'
+```
+
+## December 9 — AD home directory coverage
+
+[Export-SwpADHomeDirectoryCoverage.ps1](Export-SwpADHomeDirectoryCoverage.ps1) — Count Both, DirectoryOnly, DriveOnly, NeitherVisible and Invalid configurations in an approved OU. Windows PowerShell 5.1, RSAT and delegated homeDirectory/homeDrive reads. No account identities or paths; no share or actual mapping checks. Lab validation pending.
+
+## Upcoming AD user-account expiration (v1.0.0)
+
+[Export-SwpADExpiringUserAccounts.ps1](Export-SwpADExpiringUserAccounts.ps1) is a read-only Windows PowerShell 5.1/RSAT report using the current Windows identity and a caller-selected DC FQDN and OU DN. It uses the raw accountExpires FILETIME filter and rechecks returned dates. Zero and Int64.MaxValue mean never expires. Already-expired accounts are outside this future window; this is not password expiration or a sign-in test. Lab validation pending.
+
+```powershell
+.\active-directory\Export-SwpADExpiringUserAccounts.ps1 -Server 'dc01.mylab.dev' -SearchBase 'OU=Lab,DC=mylab,DC=dev' -DaysAhead 30 -CsvDirectory 'C:\Reports'
+```
+
+Defaults: 30 days, Subtree, both enabled and disabled. Optional EnabledOnly, OneLevel, MaxRecords and PageSize. The dated UTF-8 AD_ExpiringUserAccounts_yyyy-MM-dd.csv is created only after the query completes, never overwritten, and header-only if empty. Fields and limitations are in the script help; all dates use UTC, days are fractional. A bound exceeded or invalid returned candidate fails the report. The report cannot see unreadable attributes and is not a forest inventory. Validate known expiration dates (including both never-expire sentinels), OU scope and disabled accounts in a lab.
+
+Reference: [accountExpires](https://learn.microsoft.com/en-us/windows/win32/adschema/a-accountexpires) and [Get-ADUser](https://learn.microsoft.com/en-us/powershell/module/activedirectory/get-aduser).
+
 ## Password-never-expires flag totals (v1.0.0)
 
 [Export-SwpADPasswordNeverExpiresTotals.ps1](Export-SwpADPasswordNeverExpiresTotals.ps1) counts the flag by NeverExpires, FlagNotSet and Unknown, including disabled users. It is not an effective password-expiry or compliance report. No account identifiers are exported. Lab validation pending.

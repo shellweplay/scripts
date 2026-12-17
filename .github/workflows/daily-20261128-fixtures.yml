@@ -1,13 +1,13 @@
-name: Offline identity fixtures
+name: November 28 identity fixtures
 on:
   pull_request:
-  workflow_dispatch:
+  push:
+    branches: [main]
 permissions:
   contents: read
 jobs:
-  fixtures:
+  powershell:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - shell: pwsh
