@@ -253,3 +253,10 @@ References: [List applications](https://learn.microsoft.com/en-us/graph/api/appl
 Connect-MgGraph -TenantId '11111111-1111-4111-8111-111111111111' -Scopes 'User.Read.All' -ContextScope Process -Environment Global
 ./Export-SwpEntraEmployeeIdCoverage.ps1 -TenantId '11111111-1111-4111-8111-111111111111' -ObjectId '22222222-2222-4222-8222-222222222222' -CsvDirectory './Reports'
 ```
+
+
+## December 18 identity reports
+
+- [Entra exposed app role review](https://shellweplay.vercel.app/scripts/entra-app-exposed-role-review): counts configured app-role definitions for approved application object IDs, including enabled/disabled and allowed principal categories. No role values or assignments exported.
+
+Both v1.0.0; Lab validation pending. Offline fixture cases authored; hosted checks pending. No live reads or writes.

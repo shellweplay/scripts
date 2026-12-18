@@ -226,3 +226,10 @@ Reference: [accountExpires](https://learn.microsoft.com/en-us/windows/win32/adsc
 ```powershell
 ./Export-SwpADPasswordNeverExpiresTotals.ps1 -SearchBase 'OU=Lab,DC=mylab,DC=dev' -Server 'dc01.mylab.dev' -OutputDirectory './Reports'
 ```
+
+
+## December 18 identity reports
+
+- [AD legacy workstation restriction coverage](https://shellweplay.vercel.app/scripts/ad-user-workstation-restriction-coverage): aggregate visible `userWorkstations` metadata in an approved OU. No computer names or account identities exported. Legacy inventory only, not effective logon access.
+
+Both v1.0.0; Lab validation pending. Offline fixture cases authored; hosted checks pending. No live reads or writes.

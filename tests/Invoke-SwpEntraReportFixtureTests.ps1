@@ -82,6 +82,7 @@ try {
         'Export-SwpEntraAppCertificateCryptoReview.ps1',
         'Export-SwpEntraAppCredentialExpiry.ps1',
         'Export-SwpEntraAppFallbackClientReview.ps1',
+        'Export-SwpEntraAppExposedRoleReview.ps1',
         'Export-SwpEntraAppIdentifierUriCoverage.ps1',
         'Export-SwpEntraAppRedirectUriCoverage.ps1',
         'Export-SwpEntraAppRequestedPermissionReview.ps1',
@@ -348,6 +349,27 @@ try {
     $global:SwpBatchTestContext['Scopes'] = @('Application.Read.All')
     $global:SwpBatchTestFailId = $id2.ToString()
     Assert-SwpRejected { & $redirectApp -TenantId $tenant -ObjectId @($id, $id2) -CsvDirectory $out } '*No partial report was written*' 2
+    $global:SwpBatchTestFailId = ''
+    # December 18: exposed definitions, overlapping audiences, unknown and failure paths.
+    $global:SwpBatchTestContext['Scopes'] = @('Application.Read.All')
+    $role1 = @{ id = $id.ToString(); isEnabled = $true; allowedMemberTypes = @('User','Application'); value = 'private-lab-role' }
+    $role2 = @{ id = $id2.ToString(); isEnabled = $false; allowedMemberTypes = @('User') }
+    Invoke-SwpCase AppExposedRoleReview applications @{ appRoles = @($role1,$role2) } @{ RoleCount = '2'; EnabledRoleCount = '1'; DisabledRoleCount = '1'; UserAllowedRoleCount = '2'; ApplicationAllowedRoleCount = '1'; RoleCollectionStatus = 'Present' }
+    Invoke-SwpCase AppExposedRoleReview applications @{ appRoles = @() } @{ RoleCount = '0'; EnabledRoleCount = '0'; RoleCollectionStatus = 'Empty' }
+    Invoke-SwpCase AppExposedRoleReview applications @{} @{ RoleCount = ''; RoleCollectionStatus = 'Unavailable' }
+    Invoke-SwpCase AppExposedRoleReview applications @{ appRoles = 'bad' } @{ RoleCount = ''; RoleCollectionStatus = 'Malformed' }
+    Invoke-SwpCase AppExposedRoleReview applications @{ appRoles = @($role1,$role1) } @{ RoleCount = ''; RoleCollectionStatus = 'Malformed' }
+    Invoke-SwpCase AppExposedRoleReview applications @{ appRoles = @(@{id=$id.ToString();isEnabled='true';allowedMemberTypes=@('User')}) } @{ RoleCount = ''; RoleCollectionStatus = 'Malformed' }
+    $roleApp = Join-Path $SourceDirectory 'Export-SwpEntraAppExposedRoleReview.ps1'
+    $global:SwpBatchTestFixture = @{ appRoles = @($role1,$role2) }
+    $summary = & $roleApp -TenantId $tenant -ObjectId $id -CsvDirectory $out
+    if ((Get-Content -LiteralPath $summary.CsvPath -Raw) -match 'private-lab-role') { throw 'Role value leaked' }
+    Remove-Item -LiteralPath $summary.CsvPath
+    $global:SwpBatchTestContext['Scopes'] = @('User.Read.All')
+    Assert-SwpRejected { & $roleApp -TenantId $tenant -ObjectId $id -CsvDirectory $out } '*lacks the required delegated scope*' 0
+    $global:SwpBatchTestContext['Scopes'] = @('Application.Read.All')
+    $global:SwpBatchTestFailId = $id2.ToString()
+    Assert-SwpRejected { & $roleApp -TenantId $tenant -ObjectId @($id,$id2) -CsvDirectory $out } '*No partial report was written*' 2
     $global:SwpBatchTestFailId = ''
     Write-Host 'Entra identity batch: parser, report and guarded-failure cases passed; no network.'
 }

@@ -481,6 +481,37 @@ Export-ModuleMember -Function Get-ADUser, Get-ADGroup
     Assert-Equal @(Get-ChildItem -LiteralPath $output).Count $beforeHome 'No partial home report'
     $global:SwpAdQueryFailure = $false
     Write-Host 'PASS HomeDirectoryCoverage'
+    # December 18: legacy workstation restriction inventory; no names exported.
+    $global:SwpAdUsers = @(
+        [pscustomobject]@{ userWorkstations = 'private-lab-pc,other-pc' }
+        [pscustomobject]@{ userWorkstations = ' ' }
+        [pscustomobject]@{}
+        [pscustomobject]@{ userWorkstations = 42 }
+        [pscustomobject]@{ userWorkstations = 'pc1,,pc2' }
+    )
+    $workstation = @(Invoke-Report UserWorkstationRestrictionCoverage)
+    Assert-Bucket $workstation Bucket Configured 1
+    Assert-Bucket $workstation Bucket Blank 1
+    Assert-Bucket $workstation Bucket MissingOrNotVisible 1
+    Assert-Bucket $workstation Bucket Invalid 2
+    Assert-Equal ($global:SwpAdLastQuery['Properties'] -join ',') 'userWorkstations' 'Workstation select'
+    if ((Get-Content -LiteralPath $script:lastFile -Raw) -match 'private-lab-pc') { throw 'Workstation name leaked' }
+    $tokens = $null; $parseErrors = $null
+    $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $SourceDirectory 'Export-SwpADUserWorkstationRestrictionCoverage.ps1'), [ref]$tokens, [ref]$parseErrors)
+    Assert-Equal @($parseErrors).Count 0 'Workstation parser'
+    $cmd = @($ast.FindAll({param($n) $n -is [Management.Automation.Language.CommandAst] -and $n.GetCommandName() -match '-AD'}, $true) | ForEach-Object { $_.GetCommandName() })
+    Assert-Equal ($cmd -join ',') 'Get-ADUser' 'Workstation read-only'
+    $beforeWorkstation = @(Get-ChildItem -LiteralPath $output).Count
+    $global:SwpAdQueryFailure = $true
+    $failed = $false
+    try { $null = Invoke-Report UserWorkstationRestrictionCoverage } catch { if ($_.Exception.Message -ne 'Synthetic directory query failure') { throw }; $failed = $true }
+    Assert-Equal $failed $true 'Workstation failure surfaced'
+    Assert-Equal @(Get-ChildItem -LiteralPath $output).Count $beforeWorkstation 'No partial workstation report'
+    $global:SwpAdQueryFailure = $false
+    $global:SwpAdUsers = @()
+    $empty = @(Invoke-Report UserWorkstationRestrictionCoverage)
+    foreach ($bucket in @('Configured','Blank','MissingOrNotVisible','Invalid')) { Assert-Bucket $empty Bucket $bucket 0 }
+    Write-Host 'PASS UserWorkstationRestrictionCoverage'
     Write-Host 'PASS scope, no-match, no partial file, and rerun checks'
 }
 finally {
