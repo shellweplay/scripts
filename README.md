@@ -214,3 +214,11 @@ Both v1.0.0; Lab validation pending. Mocked fixtures added; exact-head CI pendin
 | [Export-SwpEntraEmployeeIdCoverage.ps1](entra-id/Export-SwpEntraEmployeeIdCoverage.ps1) | Check employee ID field presence for an approved roster without exporting values. | [Guide](https://shellweplay.vercel.app/scripts/entra-employee-id-coverage) | Lab validation pending |
 
 Run the existing offline fixture suites above. No live lab results yet.
+
+
+## December 18 identity reports
+
+- [AD legacy workstation restriction coverage](https://shellweplay.vercel.app/scripts/ad-user-workstation-restriction-coverage): aggregate visible `userWorkstations` metadata in an approved OU. No computer names or account identities exported. Legacy inventory only, not effective logon access.
+- [Entra exposed app role review](https://shellweplay.vercel.app/scripts/entra-app-exposed-role-review): counts configured app-role definitions for approved application object IDs, including enabled/disabled and allowed principal categories. No role values or assignments exported.
+
+Both v1.0.0; Lab validation pending. Offline fixture cases authored; hosted checks pending. No live reads or writes.
