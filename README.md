@@ -222,3 +222,10 @@ Run the existing offline fixture suites above. No live lab results yet.
 - [Entra exposed app role review](https://shellweplay.vercel.app/scripts/entra-app-exposed-role-review): counts configured app-role definitions for approved application object IDs, including enabled/disabled and allowed principal categories. No role values or assignments exported.
 
 Both v1.0.0; Lab validation pending. Offline fixture cases authored; hosted checks pending. No live reads or writes.
+
+## December 19 identity reports
+
+- [AD direct group membership composition](active-directory/Export-SwpADGroupDirectMemberTypeReview.ps1): counts direct members by class for approved group GUIDs, not effective access. [Guide](https://shellweplay.vercel.app/scripts/ad-group-direct-member-type-review).
+- [Entra preferred SSO mode review](entra-id/Export-SwpEntraServicePrincipalSsoModeReview.ps1): configured preferred mode for approved service principal IDs; missing values are not proof of no SSO. [Guide](https://shellweplay.vercel.app/scripts/entra-service-principal-sso-mode-review).
+
+Both v1.0.0, Lab validation pending. Offline mocked cases added; hosted checks pending. No live directory access.

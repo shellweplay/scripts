@@ -55,7 +55,15 @@ function Get-ADGroup {
     $global:SwpAdLastQuery = $PSBoundParameters
     $global:SwpAdGroups
 }
-Export-ModuleMember -Function Get-ADUser, Get-ADGroup
+function Get-ADGroupMember {
+    [CmdletBinding()]
+    param($Identity, $Server, [switch]$Recursive)
+    if ($Recursive -or $Server -ne 'dc01.mylab.dev') { throw 'Unexpected membership query scope' }
+    $global:SwpAdMemberCalls++
+    $global:SwpAdMembers
+    if ($global:SwpAdMemberFail) { throw 'Synthetic membership query failure' }
+}
+Export-ModuleMember -Function Get-ADUser, Get-ADGroup, Get-ADGroupMember
 '@ | Set-Content -LiteralPath (Join-Path $fakeModule 'ActiveDirectory.psm1') -Encoding ASCII
     $env:PSModulePath = $fixture + [System.IO.Path]::PathSeparator + $previousModulePath
 
@@ -512,11 +520,51 @@ Export-ModuleMember -Function Get-ADUser, Get-ADGroup
     $empty = @(Invoke-Report UserWorkstationRestrictionCoverage)
     foreach ($bucket in @('Configured','Blank','MissingOrNotVisible','Invalid')) { Assert-Bucket $empty Bucket $bucket 0 }
     Write-Host 'PASS UserWorkstationRestrictionCoverage'
+    # December 19: direct membership composition, deduplication and failure.
+    $global:SwpAdMemberCalls = 0
+    $global:SwpAdMemberFail = $false
+    $global:SwpAdMembers = @(
+        [pscustomobject]@{ objectClass = 'user'; Name = 'private-lab-user' }
+        [pscustomobject]@{ objectClass = 'group' }
+        [pscustomobject]@{ objectClass = 'computer' }
+        [pscustomobject]@{ objectClass = 'foreignSecurityPrincipal' }
+        [pscustomobject]@{}
+    )
+    $memberReport = Join-Path $SourceDirectory 'Export-SwpADGroupDirectMemberTypeReview.ps1'
+    $gid = [guid]'22222222-2222-4222-8222-222222222222'
+    $memberFile = & $memberReport -GroupId @($gid,$gid) -Server 'dc01.mylab.dev' -OutputDirectory $output
+    $memberRows = @(Import-Csv -LiteralPath $memberFile.FullName)
+    Assert-Equal $memberRows.Count 1 'Deduplicated group roster'
+    Assert-Equal $global:SwpAdMemberCalls 1 'Single nonrecursive read'
+    Assert-Equal $memberRows[0].GroupObjectId ($gid.ToString()) 'Group ID'
+    Assert-Equal $memberRows[0].ReturnedMemberCount 5 'Returned member count'
+    foreach ($column in @('UserCount','NestedGroupCount','ComputerCount','OtherClassCount','UnknownClassCount')) {
+        Assert-Equal $memberRows[0].$column 1 $column
+    }
+    if ((Get-Content -LiteralPath $memberFile.FullName -Raw) -match 'private-lab-user') { throw 'Member name leaked' }
+    $global:SwpAdMembers = @()
+    $emptyMemberFile = & $memberReport -GroupId $gid -Server 'dc01.mylab.dev' -OutputDirectory $output
+    $emptyMemberRows = @(Import-Csv -LiteralPath $emptyMemberFile.FullName)
+    Assert-Equal $emptyMemberRows[0].ReturnedMemberCount 0 'Empty direct result'
+    $global:SwpAdMembers = @([pscustomobject]@{objectClass='user'})
+    $global:SwpAdMemberFail = $true
+    $beforeMembers = @(Get-ChildItem -LiteralPath $output).Count
+    $failedMembers = $false
+    try { $null = & $memberReport -GroupId $gid -Server 'dc01.mylab.dev' -OutputDirectory $output }
+    catch { if ($_.Exception.Message -ne 'Synthetic membership query failure') { throw }; $failedMembers = $true }
+    Assert-Equal $failedMembers $true 'Partial membership failure surfaced'
+    Assert-Equal @(Get-ChildItem -LiteralPath $output).Count $beforeMembers 'No partial member report'
+    $tokens = $null; $parseErrors = $null
+    $ast = [Management.Automation.Language.Parser]::ParseFile($memberReport, [ref]$tokens, [ref]$parseErrors)
+    Assert-Equal @($parseErrors).Count 0 'Member report parser'
+    $cmd = @($ast.FindAll({param($n) $n -is [Management.Automation.Language.CommandAst] -and $n.GetCommandName() -match '-AD'}, $true) | ForEach-Object { $_.GetCommandName() })
+    Assert-Equal ($cmd -join ',') 'Get-ADGroupMember' 'Member report read-only'
+    Write-Host 'PASS GroupDirectMemberTypeReview'
     Write-Host 'PASS scope, no-match, no partial file, and rerun checks'
 }
 finally {
     Remove-Module ActiveDirectory -ErrorAction SilentlyContinue
     $env:PSModulePath = $previousModulePath
-    Remove-Variable -Name SwpAdUsers, SwpAdGroups, SwpAdLastQuery, SwpAdQueryFailure -Scope Global -ErrorAction SilentlyContinue
+    Remove-Variable -Name SwpAdUsers, SwpAdGroups, SwpAdLastQuery, SwpAdQueryFailure, SwpAdMemberCalls, SwpAdMemberFail, SwpAdMembers -Scope Global -ErrorAction SilentlyContinue
     if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
 }

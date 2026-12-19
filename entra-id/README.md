@@ -260,3 +260,14 @@ Connect-MgGraph -TenantId '11111111-1111-4111-8111-111111111111' -Scopes 'User.R
 - [Entra exposed app role review](https://shellweplay.vercel.app/scripts/entra-app-exposed-role-review): counts configured app-role definitions for approved application object IDs, including enabled/disabled and allowed principal categories. No role values or assignments exported.
 
 Both v1.0.0; Lab validation pending. Offline fixture cases authored; hosted checks pending. No live reads or writes.
+
+## December 19 — service principal preferred SSO mode (v1.0.0)
+
+[Export-SwpEntraServicePrincipalSsoModeReview.ps1](Export-SwpEntraServicePrincipalSsoModeReview.ps1) reviews preferredSingleSignOnMode on 1–250 approved service principal GUIDs. A missing/null value can occur for older SAML or OIDC applications; it does not prove no SSO. Mode values and collection status are distinct; no actual sign-in, assignment or access claims. PowerShell 7, Microsoft.Graph.Authentication and matching delegated Global Process context with Application.Read.All. Lab validation pending.
+
+```powershell
+Connect-MgGraph -TenantId '11111111-1111-4111-8111-111111111111' -Scopes 'Application.Read.All' -ContextScope Process -Environment Global
+./Export-SwpEntraServicePrincipalSsoModeReview.ps1 -TenantId '11111111-1111-4111-8111-111111111111' -ObjectId '22222222-2222-4222-8222-222222222222' -CsvDirectory './Reports'
+```
+
+One GET per unique ID; failed reads abort. UTC dated local CSV, no overwrite. [Microsoft Graph servicePrincipal](https://learn.microsoft.com/en-us/graph/api/resources/serviceprincipal?view=graph-rest-1.0).
