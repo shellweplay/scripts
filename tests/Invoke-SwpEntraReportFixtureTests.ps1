@@ -101,6 +101,7 @@ try {
         'Export-SwpEntraRosterAccountState.ps1',
         'Export-SwpEntraServicePrincipalAccountState.ps1',
         'Export-SwpEntraServicePrincipalSsoModeReview.ps1',
+        'Export-SwpEntraServicePrincipalRegistrationTenantReview.ps1',
         'Export-SwpEntraUsageLocationReadiness.ps1',
         'Export-SwpEntraUserCreationTimestampReview.ps1',
         'Export-SwpEntraUserTypeReview.ps1'
@@ -389,6 +390,27 @@ try {
     $global:SwpBatchTestContext['Scopes'] = @('Application.Read.All')
     $global:SwpBatchTestFailId = $id2.ToString()
     Assert-SwpRejected { & $ssoReport -TenantId $tenant -ObjectId @($id,$id2) -CsvDirectory $out } '*No partial report was written*' 2
+    $global:SwpBatchTestFailId = ''
+    # December 20: application registration tenant, not owner identities.
+    $global:SwpBatchTestContext['Scopes'] = @('Application.Read.All')
+    Invoke-SwpCase ServicePrincipalRegistrationTenantReview servicePrincipals @{servicePrincipalType='Application';appOwnerOrganizationId=$tenant.ToString()} @{RegistrationTenantReview='SameTenant'}
+    Invoke-SwpCase ServicePrincipalRegistrationTenantReview servicePrincipals @{servicePrincipalType='Application';appOwnerOrganizationId=$id2.ToString()} @{RegistrationTenantReview='OtherTenant'}
+    Invoke-SwpCase ServicePrincipalRegistrationTenantReview servicePrincipals @{servicePrincipalType='Application'} @{RegistrationTenantReview='Unavailable'}
+    Invoke-SwpCase ServicePrincipalRegistrationTenantReview servicePrincipals @{servicePrincipalType='Application';appOwnerOrganizationId='bad'} @{RegistrationTenantReview='Malformed'}
+    Invoke-SwpCase ServicePrincipalRegistrationTenantReview servicePrincipals @{servicePrincipalType='ManagedIdentity'} @{RegistrationTenantReview='NotApplicable'}
+    Invoke-SwpCase ServicePrincipalRegistrationTenantReview servicePrincipals @{servicePrincipalType='Legacy'} @{RegistrationTenantReview='NotApplicable'}
+    Invoke-SwpCase ServicePrincipalRegistrationTenantReview servicePrincipals @{} @{RegistrationTenantReview='UnknownPrincipalType'}
+    Invoke-SwpCase ServicePrincipalRegistrationTenantReview servicePrincipals @{'@odata.type'='#microsoft.graph.agentIdentityBlueprintPrincipal';servicePrincipalType='Application';appOwnerOrganizationId=$tenant.ToString()} @{RegistrationTenantReview='DerivedType'}
+    $tenantReview = Join-Path $SourceDirectory 'Export-SwpEntraServicePrincipalRegistrationTenantReview.ps1'
+    $global:SwpBatchTestFixture = @{servicePrincipalType='Application';appOwnerOrganizationId=$id2.ToString()}
+    $summary = & $tenantReview -TenantId $tenant -ObjectId $id -CsvDirectory $out
+    if ((Get-Content -LiteralPath $summary.CsvPath -Raw) -match [regex]::Escape($id2.ToString())) { throw 'Registration tenant GUID leaked' }
+    Remove-Item -LiteralPath $summary.CsvPath
+    $global:SwpBatchTestContext['Scopes'] = @('User.Read.All')
+    Assert-SwpRejected { & $tenantReview -TenantId $tenant -ObjectId $id -CsvDirectory $out } '*lacks the required delegated scope*' 0
+    $global:SwpBatchTestContext['Scopes'] = @('Application.Read.All')
+    $global:SwpBatchTestFailId = $id2.ToString()
+    Assert-SwpRejected { & $tenantReview -TenantId $tenant -ObjectId @($id,$id2) -CsvDirectory $out } '*No partial report was written*' 2
     $global:SwpBatchTestFailId = ''
     Write-Host 'Entra identity batch: parser, report and guarded-failure cases passed; no network.'
 }

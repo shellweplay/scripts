@@ -271,3 +271,8 @@ Connect-MgGraph -TenantId '11111111-1111-4111-8111-111111111111' -Scopes 'Applic
 ```
 
 One GET per unique ID; failed reads abort. UTC dated local CSV, no overwrite. [Microsoft Graph servicePrincipal](https://learn.microsoft.com/en-us/graph/api/resources/serviceprincipal?view=graph-rest-1.0).
+
+
+## December 20 — Service principal registration tenant review
+
+[`Export-SwpEntraServicePrincipalRegistrationTenantReview.ps1`](Export-SwpEntraServicePrincipalRegistrationTenantReview.ps1): classify selected application-backed service principals by whether their registration tenant matches the current tenant. Not current owner or verified publisher; no raw registration tenant GUID exported. Delegated Application.Read.All; no directory writes; Lab validation pending. [Guide](https://shellweplay.vercel.app/scripts/entra-service-principal-registration-tenant-review).

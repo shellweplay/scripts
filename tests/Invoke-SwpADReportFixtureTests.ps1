@@ -560,6 +560,41 @@ Export-ModuleMember -Function Get-ADUser, Get-ADGroup, Get-ADGroupMember
     $cmd = @($ast.FindAll({param($n) $n -is [Management.Automation.Language.CommandAst] -and $n.GetCommandName() -match '-AD'}, $true) | ForEach-Object { $_.GetCommandName() })
     Assert-Equal ($cmd -join ',') 'Get-ADGroupMember' 'Member report read-only'
     Write-Host 'PASS GroupDirectMemberTypeReview'
+    # December 20: DC-computed password expiry, including both special FILETIME values.
+    $fixtureNow = [datetime]::UtcNow
+    $global:SwpAdUsers = @(
+        [pscustomobject]@{ 'msDS-UserPasswordExpiryTimeComputed' = $fixtureNow.AddDays(-1).ToFileTimeUtc(); Name='private-fixture' }
+        [pscustomobject]@{ 'msDS-UserPasswordExpiryTimeComputed' = $fixtureNow.AddDays(5).ToFileTimeUtc() }
+        [pscustomobject]@{ 'msDS-UserPasswordExpiryTimeComputed' = $fixtureNow.AddDays(45).ToFileTimeUtc() }
+        [pscustomobject]@{ 'msDS-UserPasswordExpiryTimeComputed' = 0L }
+        [pscustomobject]@{ 'msDS-UserPasswordExpiryTimeComputed' = [long]::MaxValue }
+        [pscustomobject]@{}
+        [pscustomobject]@{ 'msDS-UserPasswordExpiryTimeComputed' = -1L }
+        [pscustomobject]@{ 'msDS-UserPasswordExpiryTimeComputed' = 'invalid' }
+    )
+    $expiryRows = @(Invoke-Report PasswordExpiryComputedReview @{ Server='dc01.mylab.dev'; DaysAhead=30 })
+    foreach ($bucket in @('Expired','DueWithinWindow','Later','Zero','NoFiniteExpiry')) { Assert-Bucket $expiryRows Bucket $bucket 1 }
+    Assert-Bucket $expiryRows Bucket Unknown 3
+    Assert-Equal ($global:SwpAdLastQuery['Properties'] -join ',') 'msDS-UserPasswordExpiryTimeComputed' 'Computed expiry property'
+    Assert-Equal $global:SwpAdLastQuery['Server'] 'dc01.mylab.dev' 'Explicit DC'
+    if ((Get-Content -LiteralPath $script:lastFile -Raw) -match 'private-fixture') { throw 'User identity leaked' }
+    $beforeExpiry = @(Get-ChildItem -LiteralPath $output).Count
+    $global:SwpAdQueryFailure = $true
+    $expiryFailed = $false
+    try { $null = Invoke-Report PasswordExpiryComputedReview @{Server='dc01.mylab.dev'} }
+    catch { if ($_.Exception.Message -ne 'Synthetic directory query failure') { throw }; $expiryFailed = $true }
+    Assert-Equal $expiryFailed $true 'Computed expiry failure surfaced'
+    Assert-Equal @(Get-ChildItem -LiteralPath $output).Count $beforeExpiry 'No partial expiry CSV'
+    $global:SwpAdQueryFailure = $false
+    $tokens = $null; $parseErrors = $null
+    $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $SourceDirectory 'Export-SwpADPasswordExpiryComputedReview.ps1'), [ref]$tokens, [ref]$parseErrors)
+    Assert-Equal @($parseErrors).Count 0 'Expiry parser'
+    $cmd = @($ast.FindAll({param($n) $n -is [Management.Automation.Language.CommandAst] -and $n.GetCommandName() -match '-AD'}, $true) | ForEach-Object { $_.GetCommandName() })
+    Assert-Equal ($cmd -join ',') 'Get-ADUser' 'Expiry read-only'
+    $global:SwpAdUsers = @()
+    $emptyExpiry = @(Invoke-Report PasswordExpiryComputedReview @{Server='dc01.mylab.dev'})
+    foreach ($bucket in @('Expired','DueWithinWindow','Later','Zero','NoFiniteExpiry','Unknown')) { Assert-Bucket $emptyExpiry Bucket $bucket 0 }
+    Write-Host 'PASS PasswordExpiryComputedReview'
     Write-Host 'PASS scope, no-match, no partial file, and rerun checks'
 }
 finally {
