@@ -100,6 +100,7 @@ try {
         'Export-SwpEntraPrimaryMailReview.ps1',
         'Export-SwpEntraRosterAccountState.ps1',
         'Export-SwpEntraServicePrincipalAccountState.ps1',
+        'Export-SwpEntraServicePrincipalSsoModeReview.ps1',
         'Export-SwpEntraUsageLocationReadiness.ps1',
         'Export-SwpEntraUserCreationTimestampReview.ps1',
         'Export-SwpEntraUserTypeReview.ps1'
@@ -370,6 +371,24 @@ try {
     $global:SwpBatchTestContext['Scopes'] = @('Application.Read.All')
     $global:SwpBatchTestFailId = $id2.ToString()
     Assert-SwpRejected { & $roleApp -TenantId $tenant -ObjectId @($id,$id2) -CsvDirectory $out } '*No partial report was written*' 2
+    $global:SwpBatchTestFailId = ''
+    # December 19: preferred SSO configuration, not actual sign-in.
+    $global:SwpBatchTestContext['Scopes'] = @('Application.Read.All')
+    foreach ($mode in @('password','saml','oidc','notSupported')) {
+        Invoke-SwpCase ServicePrincipalSsoModeReview servicePrincipals @{ preferredSingleSignOnMode=$mode } @{ PreferredSsoMode=$mode; SsoModeStatus='Reported' }
+    }
+    Invoke-SwpCase ServicePrincipalSsoModeReview servicePrincipals @{ preferredSingleSignOnMode=$null } @{ PreferredSsoMode=''; SsoModeStatus='MissingOrNull' }
+    Invoke-SwpCase ServicePrincipalSsoModeReview servicePrincipals @{} @{ PreferredSsoMode=''; SsoModeStatus='MissingOrNull' }
+    Invoke-SwpCase ServicePrincipalSsoModeReview servicePrincipals @{ preferredSingleSignOnMode=' ' } @{ PreferredSsoMode=''; SsoModeStatus='Blank' }
+    Invoke-SwpCase ServicePrincipalSsoModeReview servicePrincipals @{ preferredSingleSignOnMode=42 } @{ PreferredSsoMode=''; SsoModeStatus='Malformed' }
+    Invoke-SwpCase ServicePrincipalSsoModeReview servicePrincipals @{ preferredSingleSignOnMode='private-lab-unknown' } @{ PreferredSsoMode=''; SsoModeStatus='OtherReported' }
+    $ssoReport = Join-Path $SourceDirectory 'Export-SwpEntraServicePrincipalSsoModeReview.ps1'
+    $global:SwpBatchTestFixture = @{preferredSingleSignOnMode='saml'}
+    $global:SwpBatchTestContext['Scopes'] = @('User.Read.All')
+    Assert-SwpRejected { & $ssoReport -TenantId $tenant -ObjectId $id -CsvDirectory $out } '*lacks the required delegated scope*' 0
+    $global:SwpBatchTestContext['Scopes'] = @('Application.Read.All')
+    $global:SwpBatchTestFailId = $id2.ToString()
+    Assert-SwpRejected { & $ssoReport -TenantId $tenant -ObjectId @($id,$id2) -CsvDirectory $out } '*No partial report was written*' 2
     $global:SwpBatchTestFailId = ''
     Write-Host 'Entra identity batch: parser, report and guarded-failure cases passed; no network.'
 }

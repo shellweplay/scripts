@@ -233,3 +233,13 @@ Reference: [accountExpires](https://learn.microsoft.com/en-us/windows/win32/adsc
 - [AD legacy workstation restriction coverage](https://shellweplay.vercel.app/scripts/ad-user-workstation-restriction-coverage): aggregate visible `userWorkstations` metadata in an approved OU. No computer names or account identities exported. Legacy inventory only, not effective logon access.
 
 Both v1.0.0; Lab validation pending. Offline fixture cases authored; hosted checks pending. No live reads or writes.
+
+## December 19 — direct group membership composition (v1.0.0)
+
+[Export-SwpADGroupDirectMemberTypeReview.ps1](Export-SwpADGroupDirectMemberTypeReview.ps1) counts returned direct members by object class for 1–250 approved group GUIDs on an explicit AD DS server. No member identities, recursive expansion or directory writes. Primary-group-only and transitive membership are not included; ADWS/cross-domain resolution errors abort before export. Windows PowerShell 5.1, RSAT and delegated read access. Lab validation pending.
+
+```powershell
+./Export-SwpADGroupDirectMemberTypeReview.ps1 -GroupId '22222222-2222-4222-8222-222222222222' -Server 'dc01.mylab.dev' -OutputDirectory './Reports'
+```
+
+Dated UTF-8 CSV includes GroupObjectId, ReturnedMemberCount, UserCount, NestedGroupCount, ComputerCount, OtherClassCount, UnknownClassCount, ReportAsOfUtc. A zero result is not proof of no access. [Microsoft reference](https://learn.microsoft.com/powershell/module/activedirectory/get-adgroupmember).
