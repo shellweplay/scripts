@@ -229,3 +229,11 @@ Both v1.0.0; Lab validation pending. Offline fixture cases authored; hosted chec
 - [Entra preferred SSO mode review](entra-id/Export-SwpEntraServicePrincipalSsoModeReview.ps1): configured preferred mode for approved service principal IDs; missing values are not proof of no SSO. [Guide](https://shellweplay.vercel.app/scripts/entra-service-principal-sso-mode-review).
 
 Both v1.0.0, Lab validation pending. Offline mocked cases added; hosted checks pending. No live directory access.
+
+
+## December 20 identity reports
+
+- [AD computed password expiry review](active-directory/Export-SwpADPasswordExpiryComputedReview.ps1): finite expiry and sentinel counts for an approved OU on an explicit AD DS server.
+- [Entra service principal registration tenant review](entra-id/Export-SwpEntraServicePrincipalRegistrationTenantReview.ps1): same/other tenant classification for approved enterprise app IDs; not ownership or trust.
+
+Both v1.0.0, Lab validation pending. Offline mock cases added; hosted validation required. No live reads or writes.

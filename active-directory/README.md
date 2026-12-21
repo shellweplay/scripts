@@ -243,3 +243,8 @@ Both v1.0.0; Lab validation pending. Offline fixture cases authored; hosted chec
 ```
 
 Dated UTF-8 CSV includes GroupObjectId, ReturnedMemberCount, UserCount, NestedGroupCount, ComputerCount, OtherClassCount, UnknownClassCount, ReportAsOfUtc. A zero result is not proof of no access. [Microsoft reference](https://learn.microsoft.com/powershell/module/activedirectory/get-adgroupmember).
+
+
+## December 20 — DC-computed password expiry review
+
+[`Export-SwpADPasswordExpiryComputedReview.ps1`](Export-SwpADPasswordExpiryComputedReview.ps1): scoped aggregate counts by constructed expiry time, not account expiry or password age. Explicit AD DS server and OU required. UTC window, zero/max FILETIME sentinels and unknown values distinct. Read-only, local UTF-8 CSV; Lab validation pending. [Guide](https://shellweplay.vercel.app/scripts/ad-password-expiry-computed-review).
