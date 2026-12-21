@@ -237,3 +237,11 @@ Both v1.0.0, Lab validation pending. Offline mocked cases added; hosted checks p
 - [Entra service principal registration tenant review](entra-id/Export-SwpEntraServicePrincipalRegistrationTenantReview.ps1): same/other tenant classification for approved enterprise app IDs; not ownership or trust.
 
 Both v1.0.0, Lab validation pending. Offline mock cases added; hosted validation required. No live reads or writes.
+
+
+## December 21 identity reports
+
+- [AD group manager resolution](active-directory/Export-SwpADGroupManagerResolution.ps1): classify visible managedBy target resolution for selected group GUIDs. [Guide](https://shellweplay.vercel.app/scripts/ad-group-manager-resolution).
+- [Entra user provisioning error review](entra-id/Export-SwpEntraUserProvisioningErrorReview.ps1): count returned synchronization error metadata for an approved user roster without exporting conflicting values. [Guide](https://shellweplay.vercel.app/scripts/entra-user-provisioning-error-review).
+
+Both v1.0.0; Lab validation pending. Offline fixtures authored; exact-head CI required. No live queries.
