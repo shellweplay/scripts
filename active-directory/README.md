@@ -253,3 +253,10 @@ Dated UTF-8 CSV includes GroupObjectId, ReturnedMemberCount, UserCount, NestedGr
 ### Group manager reference resolution
 
 [Export-SwpADGroupManagerResolution.ps1](Export-SwpADGroupManagerResolution.ps1) — selected group GUIDs, literal managedBy target read on the same approved server, cached resolution and explicit unresolved status. No target DN or name in the CSV. Windows PowerShell 5.1; RSAT and delegated reads. [Guide](https://shellweplay.vercel.app/scripts/ad-group-manager-resolution). Lab validation pending.
+
+
+## December 22 identity reports
+
+- [AD approximate logon timestamp review](Export-SwpADLastLogonTimestampReview.ps1): count recent, older and unavailable or invalid replicated timestamp values in an approved OU. [Guide](https://shellweplay.vercel.app/scripts/ad-last-logon-timestamp-review).
+
+Both v1.0.0; Lab validation pending. Offline fixture cases authored; hosted checks required. No live directory access.

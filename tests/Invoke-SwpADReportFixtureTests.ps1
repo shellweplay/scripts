@@ -640,6 +640,38 @@ Export-ModuleMember -Function Get-ADUser, Get-ADGroup, Get-ADGroupMember, Get-AD
     $cmd = @($ast.FindAll({param($n) $n -is [Management.Automation.Language.CommandAst] -and $n.GetCommandName() -match '-AD'}, $true) | ForEach-Object { $_.GetCommandName() })
     Assert-Equal ($cmd -join ',') 'Get-ADGroup,Get-ADObject' 'Manager report read-only'
     Write-Host 'PASS GroupManagerResolution'
+    # December 22: approximate replicated timestamp and invalid/missing evidence.
+    $global:SwpAdUsers = @(
+        [pscustomobject]@{ lastLogonTimestamp = $utcNow.AddDays(-5).ToFileTimeUtc(); Name='private-fixture' }
+        [pscustomobject]@{ lastLogonTimestamp = $utcNow.AddDays(-120).ToFileTimeUtc() }
+        [pscustomobject]@{ lastLogonTimestamp = 0L }
+        [pscustomobject]@{}
+        [pscustomobject]@{ lastLogonTimestamp = 'invalid' }
+        [pscustomobject]@{ lastLogonTimestamp = [long]::MaxValue }
+        [pscustomobject]@{ lastLogonTimestamp = $utcNow.AddDays(2).ToFileTimeUtc() }
+    )
+    $logonRows = @(Invoke-Report LastLogonTimestampReview @{Server='dc01.mylab.dev';DaysBack=90})
+    foreach ($bucket in @('Recent','Older','Zero','Unavailable','Future')) { Assert-Bucket $logonRows Bucket $bucket 1 }
+    Assert-Bucket $logonRows Bucket Malformed 2
+    Assert-Equal ($global:SwpAdLastQuery['Properties'] -join ',') 'lastLogonTimestamp' 'Replicated logon property'
+    if ((Get-Content -LiteralPath $script:lastFile -Raw) -match 'private-fixture') { throw 'User identity leaked' }
+    $beforeLogon = @(Get-ChildItem -LiteralPath $output).Count
+    $global:SwpAdQueryFailure = $true
+    $logonFailed = $false
+    try { $null = Invoke-Report LastLogonTimestampReview @{Server='dc01.mylab.dev'} }
+    catch { if ($_.Exception.Message -ne 'Synthetic directory query failure') { throw }; $logonFailed = $true }
+    Assert-Equal $logonFailed $true 'Logon read failure surfaced'
+    Assert-Equal @(Get-ChildItem -LiteralPath $output).Count $beforeLogon 'No partial logon CSV'
+    $global:SwpAdQueryFailure = $false
+    $tokens = $null; $parseErrors = $null
+    $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $SourceDirectory 'Export-SwpADLastLogonTimestampReview.ps1'), [ref]$tokens, [ref]$parseErrors)
+    Assert-Equal @($parseErrors).Count 0 'Logon report parser'
+    $cmd = @($ast.FindAll({param($n) $n -is [Management.Automation.Language.CommandAst] -and $n.GetCommandName() -match '-AD'}, $true) | ForEach-Object { $_.GetCommandName() })
+    Assert-Equal ($cmd -join ',') 'Get-ADUser' 'Logon report read-only'
+    $global:SwpAdUsers = @()
+    $emptyLogon = @(Invoke-Report LastLogonTimestampReview @{Server='dc01.mylab.dev'})
+    foreach ($bucket in @('Recent','Older','Zero','Unavailable','Malformed','Future')) { Assert-Bucket $emptyLogon Bucket $bucket 0 }
+    Write-Host 'PASS LastLogonTimestampReview'
     Write-Host 'PASS scope, no-match, no partial file, and rerun checks'
 }
 finally {

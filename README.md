@@ -245,3 +245,11 @@ Both v1.0.0, Lab validation pending. Offline mock cases added; hosted validation
 - [Entra user provisioning error review](entra-id/Export-SwpEntraUserProvisioningErrorReview.ps1): count returned synchronization error metadata for an approved user roster without exporting conflicting values. [Guide](https://shellweplay.vercel.app/scripts/entra-user-provisioning-error-review).
 
 Both v1.0.0; Lab validation pending. Offline fixtures authored; exact-head CI required. No live queries.
+
+
+## December 22 identity reports
+
+- [AD approximate logon timestamp review](active-directory/Export-SwpADLastLogonTimestampReview.ps1): count recent, older and unavailable or invalid replicated timestamp values in an approved OU. [Guide](https://shellweplay.vercel.app/scripts/ad-last-logon-timestamp-review).
+- [Entra MFA registration review](entra-id/Export-SwpEntraMfaRegistrationReview.ps1): selected user registration/capability metadata, not MFA enforcement or actual usage. [Guide](https://shellweplay.vercel.app/scripts/entra-mfa-registration-review).
+
+Both v1.0.0; Lab validation pending. Offline fixture cases authored; hosted checks required. No live directory access.

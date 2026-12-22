@@ -281,3 +281,10 @@ One GET per unique ID; failed reads abort. UTC dated local CSV, no overwrite. [M
 ### User provisioning error review
 
 [Export-SwpEntraUserProvisioningErrorReview.ps1](Export-SwpEntraUserProvisioningErrorReview.ps1) — selected user GUIDs, Graph v1.0 onPremisesProvisioningErrors, counts only; no conflicting values exported. PowerShell 7, Microsoft.Graph.Authentication, approved delegated User.Read.All. [Guide](https://shellweplay.vercel.app/scripts/entra-user-provisioning-error-review). Lab validation pending.
+
+
+## December 22 identity reports
+
+- [Entra MFA registration review](Export-SwpEntraMfaRegistrationReview.ps1): selected user registration/capability metadata, not MFA enforcement or actual usage. [Guide](https://shellweplay.vercel.app/scripts/entra-mfa-registration-review).
+
+Both v1.0.0; Lab validation pending. Offline fixture cases authored; hosted checks required. No live directory access.
