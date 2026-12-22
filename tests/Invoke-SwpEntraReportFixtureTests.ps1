@@ -412,6 +412,29 @@ try {
     $global:SwpBatchTestFailId = $id2.ToString()
     Assert-SwpRejected { & $tenantReview -TenantId $tenant -ObjectId @($id,$id2) -CsvDirectory $out } '*No partial report was written*' 2
     $global:SwpBatchTestFailId = ''
+    # December 21: provisioning metadata; never export conflicting values.
+    $global:SwpBatchTestContext['Scopes'] = @('User.Read.All')
+    $provisioning = @(
+        @{category='PropertyConflict';propertyCausingError='UserPrincipalName';value='private-conflict@mylab.dev'}
+        @{category='PropertyConflict';propertyCausingError='ProxyAddress';value='private-conflict@mylab.dev'}
+        @{category='FutureCategory';propertyCausingError='Other';value='private-conflict@mylab.dev'}
+    )
+    Invoke-SwpCase UserProvisioningErrorReview users @{onPremisesProvisioningErrors=$provisioning} @{ErrorCollectionStatus='Present';ReturnedErrorCount='3';UpnConflictCount='1';ProxyAddressConflictCount='1';OtherOrUnknownCount='1'}
+    Invoke-SwpCase UserProvisioningErrorReview users @{onPremisesProvisioningErrors=@()} @{ErrorCollectionStatus='Empty';ReturnedErrorCount='0'}
+    Invoke-SwpCase UserProvisioningErrorReview users @{} @{ErrorCollectionStatus='Unavailable';ReturnedErrorCount=''}
+    Invoke-SwpCase UserProvisioningErrorReview users @{onPremisesProvisioningErrors=$null} @{ErrorCollectionStatus='Unavailable';ReturnedErrorCount=''}
+    Invoke-SwpCase UserProvisioningErrorReview users @{onPremisesProvisioningErrors='malformed'} @{ErrorCollectionStatus='Malformed';ReturnedErrorCount=''}
+    $provisionReport = Join-Path $SourceDirectory 'Export-SwpEntraUserProvisioningErrorReview.ps1'
+    $global:SwpBatchTestFixture = @{onPremisesProvisioningErrors=$provisioning}
+    $summary = & $provisionReport -TenantId $tenant -ObjectId $id -CsvDirectory $out
+    if ((Get-Content -LiteralPath $summary.CsvPath -Raw) -match 'private-conflict') { throw 'Conflict value leaked' }
+    Remove-Item -LiteralPath $summary.CsvPath
+    $global:SwpBatchTestContext['Scopes'] = @('User.ReadBasic.All')
+    Assert-SwpRejected { & $provisionReport -TenantId $tenant -ObjectId $id -CsvDirectory $out } '*lacks the required delegated scope*' 0
+    $global:SwpBatchTestContext['Scopes'] = @('User.Read.All')
+    $global:SwpBatchTestFailId = $id2.ToString()
+    Assert-SwpRejected { & $provisionReport -TenantId $tenant -ObjectId @($id,$id2) -CsvDirectory $out } '*No partial report was written*' 2
+    $global:SwpBatchTestFailId = ''
     Write-Host 'Entra identity batch: parser, report and guarded-failure cases passed; no network.'
 }
 finally {

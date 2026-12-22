@@ -276,3 +276,8 @@ One GET per unique ID; failed reads abort. UTC dated local CSV, no overwrite. [M
 ## December 20 — Service principal registration tenant review
 
 [`Export-SwpEntraServicePrincipalRegistrationTenantReview.ps1`](Export-SwpEntraServicePrincipalRegistrationTenantReview.ps1): classify selected application-backed service principals by whether their registration tenant matches the current tenant. Not current owner or verified publisher; no raw registration tenant GUID exported. Delegated Application.Read.All; no directory writes; Lab validation pending. [Guide](https://shellweplay.vercel.app/scripts/entra-service-principal-registration-tenant-review).
+
+
+### User provisioning error review
+
+[Export-SwpEntraUserProvisioningErrorReview.ps1](Export-SwpEntraUserProvisioningErrorReview.ps1) — selected user GUIDs, Graph v1.0 onPremisesProvisioningErrors, counts only; no conflicting values exported. PowerShell 7, Microsoft.Graph.Authentication, approved delegated User.Read.All. [Guide](https://shellweplay.vercel.app/scripts/entra-user-provisioning-error-review). Lab validation pending.

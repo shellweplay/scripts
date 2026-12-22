@@ -248,3 +248,8 @@ Dated UTF-8 CSV includes GroupObjectId, ReturnedMemberCount, UserCount, NestedGr
 ## December 20 — DC-computed password expiry review
 
 [`Export-SwpADPasswordExpiryComputedReview.ps1`](Export-SwpADPasswordExpiryComputedReview.ps1): scoped aggregate counts by constructed expiry time, not account expiry or password age. Explicit AD DS server and OU required. UTC window, zero/max FILETIME sentinels and unknown values distinct. Read-only, local UTF-8 CSV; Lab validation pending. [Guide](https://shellweplay.vercel.app/scripts/ad-password-expiry-computed-review).
+
+
+### Group manager reference resolution
+
+[Export-SwpADGroupManagerResolution.ps1](Export-SwpADGroupManagerResolution.ps1) — selected group GUIDs, literal managedBy target read on the same approved server, cached resolution and explicit unresolved status. No target DN or name in the CSV. Windows PowerShell 5.1; RSAT and delegated reads. [Guide](https://shellweplay.vercel.app/scripts/ad-group-manager-resolution). Lab validation pending.

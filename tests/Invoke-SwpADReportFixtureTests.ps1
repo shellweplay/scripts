@@ -51,9 +51,21 @@ function Get-ADUser {
 }
 function Get-ADGroup {
     [CmdletBinding()]
-    param($Filter, $SearchBase, $SearchScope, $ResultPageSize, $Properties, $Server)
+    param($Filter, $SearchBase, $SearchScope, $ResultPageSize, $Properties, $Server, $Identity)
     $global:SwpAdLastQuery = $PSBoundParameters
+    if ($PSBoundParameters.ContainsKey('Identity')) {
+        if ($global:SwpAdManagerGroupFail) { throw 'Synthetic group lookup failure' }
+        return [pscustomobject]@{ObjectGUID=$Identity; managedBy=$global:SwpAdManagerDn}
+    }
     $global:SwpAdGroups
+}
+function Get-ADObject {
+    [CmdletBinding()]
+    param($Identity, $Server)
+    if ($Server -ne 'dc01.mylab.dev' -or $Identity -ne $global:SwpAdManagerDn) { throw 'Unexpected reference query' }
+    $global:SwpAdManagerCalls++
+    if ($global:SwpAdManagerFail) { throw 'Synthetic target lookup failure' }
+    [pscustomobject]@{objectClass=$global:SwpAdManagerClass}
 }
 function Get-ADGroupMember {
     [CmdletBinding()]
@@ -63,7 +75,7 @@ function Get-ADGroupMember {
     $global:SwpAdMembers
     if ($global:SwpAdMemberFail) { throw 'Synthetic membership query failure' }
 }
-Export-ModuleMember -Function Get-ADUser, Get-ADGroup, Get-ADGroupMember
+Export-ModuleMember -Function Get-ADUser, Get-ADGroup, Get-ADGroupMember, Get-ADObject
 '@ | Set-Content -LiteralPath (Join-Path $fakeModule 'ActiveDirectory.psm1') -Encoding ASCII
     $env:PSModulePath = $fixture + [System.IO.Path]::PathSeparator + $previousModulePath
 
@@ -595,11 +607,44 @@ Export-ModuleMember -Function Get-ADUser, Get-ADGroup, Get-ADGroupMember
     $emptyExpiry = @(Invoke-Report PasswordExpiryComputedReview @{Server='dc01.mylab.dev'})
     foreach ($bucket in @('Expired','DueWithinWindow','Later','Zero','NoFiniteExpiry','Unknown')) { Assert-Bucket $emptyExpiry Bucket $bucket 0 }
     Write-Host 'PASS PasswordExpiryComputedReview'
+    # December 21: literal managedBy target resolution, cached and non-disclosing.
+    $global:SwpAdManagerGroupFail = $false
+    $global:SwpAdManagerFail = $false
+    $global:SwpAdManagerCalls = 0
+    $global:SwpAdManagerDn = 'CN=private-lab-target,OU=Lab,DC=mylab,DC=dev'
+    $global:SwpAdManagerClass = 'user'
+    $managerReport = Join-Path $SourceDirectory 'Export-SwpADGroupManagerResolution.ps1'
+    $gid2 = [guid]'33333333-3333-4333-8333-333333333333'
+    $managerFile = & $managerReport -GroupId @($gid,$gid2,$gid) -Server 'dc01.mylab.dev' -OutputDirectory $output
+    $managerRows = @(Import-Csv -LiteralPath $managerFile.FullName)
+    Assert-Equal $managerRows.Count 2 'Deduplicated groups'
+    Assert-Equal $global:SwpAdManagerCalls 1 'Cached target'
+    foreach ($row in $managerRows) { Assert-Equal $row.ManagerReferenceStatus 'ResolvedUser' 'Manager type' }
+    if ((Get-Content -LiteralPath $managerFile.FullName -Raw) -match 'private-lab-target') { throw 'Manager DN leaked' }
+    $global:SwpAdManagerFail = $true
+    $managerFile = & $managerReport -GroupId $gid -Server 'dc01.mylab.dev' -OutputDirectory $output
+    Assert-Equal (Import-Csv -LiteralPath $managerFile.FullName).ManagerReferenceStatus 'LookupUnresolved' 'Target failure stays unknown'
+    $global:SwpAdManagerDn = $null
+    $managerFile = & $managerReport -GroupId $gid -Server 'dc01.mylab.dev' -OutputDirectory $output
+    Assert-Equal (Import-Csv -LiteralPath $managerFile.FullName).ManagerReferenceStatus 'BlankOrNotVisible' 'Missing reference'
+    $global:SwpAdManagerGroupFail = $true
+    $beforeManager = @(Get-ChildItem -LiteralPath $output).Count
+    $managerFailed = $false
+    try { $null = & $managerReport -GroupId $gid -Server 'dc01.mylab.dev' -OutputDirectory $output }
+    catch { if ($_.Exception.Message -ne 'Synthetic group lookup failure') { throw }; $managerFailed = $true }
+    Assert-Equal $managerFailed $true 'Primary failure surfaced'
+    Assert-Equal @(Get-ChildItem -LiteralPath $output).Count $beforeManager 'No partial manager CSV'
+    $tokens = $null; $parseErrors = $null
+    $ast = [Management.Automation.Language.Parser]::ParseFile($managerReport, [ref]$tokens, [ref]$parseErrors)
+    Assert-Equal @($parseErrors).Count 0 'Manager report parser'
+    $cmd = @($ast.FindAll({param($n) $n -is [Management.Automation.Language.CommandAst] -and $n.GetCommandName() -match '-AD'}, $true) | ForEach-Object { $_.GetCommandName() })
+    Assert-Equal ($cmd -join ',') 'Get-ADGroup,Get-ADObject' 'Manager report read-only'
+    Write-Host 'PASS GroupManagerResolution'
     Write-Host 'PASS scope, no-match, no partial file, and rerun checks'
 }
 finally {
     Remove-Module ActiveDirectory -ErrorAction SilentlyContinue
     $env:PSModulePath = $previousModulePath
-    Remove-Variable -Name SwpAdUsers, SwpAdGroups, SwpAdLastQuery, SwpAdQueryFailure, SwpAdMemberCalls, SwpAdMemberFail, SwpAdMembers -Scope Global -ErrorAction SilentlyContinue
+    Remove-Variable -Name SwpAdUsers, SwpAdGroups, SwpAdLastQuery, SwpAdQueryFailure, SwpAdMemberCalls, SwpAdMemberFail, SwpAdMembers, SwpAdManagerGroupFail, SwpAdManagerFail, SwpAdManagerCalls, SwpAdManagerDn, SwpAdManagerClass -Scope Global -ErrorAction SilentlyContinue
     if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
 }
