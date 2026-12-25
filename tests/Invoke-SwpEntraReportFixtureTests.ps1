@@ -19,11 +19,16 @@ $global:SwpBatchTestWrongId = ''
 function Get-MgContext { return $global:SwpBatchTestContext }
 function Invoke-MgGraphRequest {
     [CmdletBinding()]param([string]$Method, [string]$Uri, [string]$OutputType)
-    if ($Method -cne 'GET' -or $OutputType -cne 'PSObject' -or $Uri -cnotmatch '^https://graph\.microsoft\.com/v1\.0/(users|groups|applications|servicePrincipals)/([0-9a-f-]{36})\?\$select=([a-zA-Z,]+)\z') {
-        throw 'Unexpected Graph request from mock.'
+    if ($Method -cne 'GET' -or $OutputType -cne 'PSObject') { throw 'Unexpected Graph request from mock.' }
+    if ($Uri -cmatch '^https://graph\.microsoft\.com/v1\.0/reports/authenticationMethods/userRegistrationDetails/([0-9a-f-]{36})\z') {
+        $requestId = $Matches[1]
+        $selected = @('isMfaRegistered','isMfaCapable','userPrincipalName','methodsRegistered')
     }
-    $requestId = $Matches[2]
-    $selected = $Matches[3].Split(',')
+    elseif ($Uri -cmatch '^https://graph\.microsoft\.com/v1\.0/(users|groups|applications|servicePrincipals)/([0-9a-f-]{36})\?\$select=([a-zA-Z,]+)\z') {
+        $requestId = $Matches[2]
+        $selected = $Matches[3].Split(',')
+    }
+    else { throw 'Unexpected Graph request from mock.' }
     $global:SwpBatchTestRequests.Add($Uri)
     if ($requestId -eq $global:SwpBatchTestFailId) { throw 'Simulated provider failure' }
     $response = [ordered]@{ id = $requestId }
@@ -104,7 +109,8 @@ try {
         'Export-SwpEntraServicePrincipalRegistrationTenantReview.ps1',
         'Export-SwpEntraUsageLocationReadiness.ps1',
         'Export-SwpEntraUserCreationTimestampReview.ps1',
-        'Export-SwpEntraUserTypeReview.ps1'
+        'Export-SwpEntraUserTypeReview.ps1',
+        'Export-SwpEntraMfaRegistrationReview.ps1'
     )
     foreach ($required in $requiredScripts) {
         if ($required -notin $scripts.Name) { throw "Required standalone report missing: $required" }
@@ -434,6 +440,23 @@ try {
     $global:SwpBatchTestContext['Scopes'] = @('User.Read.All')
     $global:SwpBatchTestFailId = $id2.ToString()
     Assert-SwpRejected { & $provisionReport -TenantId $tenant -ObjectId @($id,$id2) -CsvDirectory $out } '*No partial report was written*' 2
+    $global:SwpBatchTestFailId = ''
+    # December 22: registration != policy-allowed capability; no methods or names exported.
+    $global:SwpBatchTestContext['Scopes'] = @('AuditLog.Read.All')
+    Invoke-SwpCase MfaRegistrationReview reports/authenticationMethods/userRegistrationDetails @{isMfaRegistered=$true;isMfaCapable=$false} @{MfaRegistrationStatus='Registered';MfaCapabilityStatus='NotCapable'}
+    Invoke-SwpCase MfaRegistrationReview reports/authenticationMethods/userRegistrationDetails @{isMfaRegistered=$false;isMfaCapable=$false} @{MfaRegistrationStatus='NotRegistered';MfaCapabilityStatus='NotCapable'}
+    Invoke-SwpCase MfaRegistrationReview reports/authenticationMethods/userRegistrationDetails @{isMfaRegistered='true';isMfaCapable=$true} @{MfaRegistrationStatus='Unknown';MfaCapabilityStatus='Capable'}
+    Invoke-SwpCase MfaRegistrationReview reports/authenticationMethods/userRegistrationDetails @{} @{MfaRegistrationStatus='Unknown';MfaCapabilityStatus='Unknown'}
+    $mfaReport = Join-Path $SourceDirectory 'Export-SwpEntraMfaRegistrationReview.ps1'
+    $global:SwpBatchTestFixture = @{isMfaRegistered=$true;isMfaCapable=$true;userPrincipalName='private-fixture@mylab.dev';methodsRegistered=@('private-method')}
+    $summary = & $mfaReport -TenantId $tenant -ObjectId $id -CsvDirectory $out
+    if ((Get-Content -LiteralPath $summary.CsvPath -Raw) -match 'private-fixture|private-method') { throw 'Registration metadata leaked' }
+    Remove-Item -LiteralPath $summary.CsvPath
+    $global:SwpBatchTestContext['Scopes'] = @('User.Read.All')
+    Assert-SwpRejected { & $mfaReport -TenantId $tenant -ObjectId $id -CsvDirectory $out } '*lacks the required delegated scope*' 0
+    $global:SwpBatchTestContext['Scopes'] = @('AuditLog.Read.All')
+    $global:SwpBatchTestFailId = $id2.ToString()
+    Assert-SwpRejected { & $mfaReport -TenantId $tenant -ObjectId @($id,$id2) -CsvDirectory $out } '*No partial report was written*' 2
     $global:SwpBatchTestFailId = ''
     Write-Host 'Entra identity batch: parser, report and guarded-failure cases passed; no network.'
 }
