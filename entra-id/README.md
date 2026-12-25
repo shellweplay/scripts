@@ -288,3 +288,7 @@ One GET per unique ID; failed reads abort. UTC dated local CSV, no overwrite. [M
 - [Entra MFA registration review](Export-SwpEntraMfaRegistrationReview.ps1): selected user registration/capability metadata, not MFA enforcement or actual usage. [Guide](https://shellweplay.vercel.app/scripts/entra-mfa-registration-review).
 
 Both v1.0.0; Lab validation pending. Offline fixture cases authored; hosted checks required. No live directory access.
+
+### Group role-assignability review
+
+[Export-SwpEntraGroupRoleAssignableReview.ps1](Export-SwpEntraGroupRoleAssignableReview.ps1) — Report the role-assignable flag for approved group IDs using Graph v1.0; not actual role assignment or effective access. PowerShell 7, Microsoft.Graph.Authentication, delegated Group.ReadBasic.All; property visibility lab verification pending. [Guide](https://shellweplay.vercel.app/scripts/entra-group-role-assignable-review). Lab validation pending.

@@ -110,7 +110,8 @@ try {
         'Export-SwpEntraUsageLocationReadiness.ps1',
         'Export-SwpEntraUserCreationTimestampReview.ps1',
         'Export-SwpEntraUserTypeReview.ps1',
-        'Export-SwpEntraMfaRegistrationReview.ps1'
+        'Export-SwpEntraMfaRegistrationReview.ps1',
+        'Export-SwpEntraGroupRoleAssignableReview.ps1'
     )
     foreach ($required in $requiredScripts) {
         if ($required -notin $scripts.Name) { throw "Required standalone report missing: $required" }
@@ -457,6 +458,20 @@ try {
     $global:SwpBatchTestContext['Scopes'] = @('AuditLog.Read.All')
     $global:SwpBatchTestFailId = $id2.ToString()
     Assert-SwpRejected { & $mfaReport -TenantId $tenant -ObjectId @($id,$id2) -CsvDirectory $out } '*No partial report was written*' 2
+    $global:SwpBatchTestFailId = ''
+    # December 25: role assignability is not a role assignment.
+    $global:SwpBatchTestContext['Scopes'] = @('Group.ReadBasic.All')
+    Invoke-SwpCase GroupRoleAssignableReview groups @{isAssignableToRole=$true} @{RoleAssignableStatus='FlagSet'}
+    Invoke-SwpCase GroupRoleAssignableReview groups @{isAssignableToRole=$false} @{RoleAssignableStatus='FlagClear'}
+    Invoke-SwpCase GroupRoleAssignableReview groups @{isAssignableToRole='false'} @{RoleAssignableStatus='Unknown'}
+    Invoke-SwpCase GroupRoleAssignableReview groups @{isAssignableToRole=$null} @{RoleAssignableStatus='Unknown'}
+    Invoke-SwpCase GroupRoleAssignableReview groups @{} @{RoleAssignableStatus='Unknown'}
+    $roleReport = Join-Path $SourceDirectory 'Export-SwpEntraGroupRoleAssignableReview.ps1'
+    $global:SwpBatchTestContext['Scopes'] = @('User.Read.All')
+    Assert-SwpRejected { & $roleReport -TenantId $tenant -ObjectId $id -CsvDirectory $out } '*lacks the required delegated scope*' 0
+    $global:SwpBatchTestContext['Scopes'] = @('Group.ReadBasic.All')
+    $global:SwpBatchTestFailId = $id2.ToString()
+    Assert-SwpRejected { & $roleReport -TenantId $tenant -ObjectId @($id,$id2) -CsvDirectory $out } '*No partial report was written*' 2
     $global:SwpBatchTestFailId = ''
     Write-Host 'Entra identity batch: parser, report and guarded-failure cases passed; no network.'
 }

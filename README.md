@@ -253,3 +253,10 @@ Both v1.0.0; Lab validation pending. Offline fixtures authored; exact-head CI re
 - [Entra MFA registration review](entra-id/Export-SwpEntraMfaRegistrationReview.ps1): selected user registration/capability metadata, not MFA enforcement or actual usage. [Guide](https://shellweplay.vercel.app/scripts/entra-mfa-registration-review).
 
 Both v1.0.0; Lab validation pending. Offline fixture cases authored; hosted checks required. No live directory access.
+
+## December 25 identity reports
+
+- [Export-SwpADSmartcardRequirementReview.ps1](active-directory/Export-SwpADSmartcardRequirementReview.ps1) — Count the smart-card-required UAC bit for visible users in an approved OU; no names or raw flags exported. Not proof of actual authentication. Windows PowerShell 5.1, RSAT, delegated reads. [Guide](https://shellweplay.vercel.app/scripts/ad-smartcard-requirement-review). Lab validation pending.
+- [Export-SwpEntraGroupRoleAssignableReview.ps1](entra-id/Export-SwpEntraGroupRoleAssignableReview.ps1) — Report the role-assignable flag for approved group IDs using Graph v1.0; not actual role assignment or effective access. PowerShell 7, Microsoft.Graph.Authentication, delegated Group.ReadBasic.All; property visibility lab verification pending. [Guide](https://shellweplay.vercel.app/scripts/entra-group-role-assignable-review). Lab validation pending.
+
+Both v1.0.0. Offline fixtures authored; hosted validation required. No live directory access.
