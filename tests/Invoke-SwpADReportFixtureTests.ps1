@@ -672,6 +672,36 @@ Export-ModuleMember -Function Get-ADUser, Get-ADGroup, Get-ADGroupMember, Get-AD
     $emptyLogon = @(Invoke-Report LastLogonTimestampReview @{Server='dc01.mylab.dev'})
     foreach ($bucket in @('Recent','Older','Zero','Unavailable','Malformed','Future')) { Assert-Bucket $emptyLogon Bucket $bucket 0 }
     Write-Host 'PASS LastLogonTimestampReview'
+    # December 25: flag is account metadata, not actual smart-card use.
+    $global:SwpAdUsers = @(
+        [pscustomobject]@{ userAccountControl = 262656; Name='private-fixture' }
+        [pscustomobject]@{ userAccountControl = 512 }
+        [pscustomobject]@{}
+        [pscustomobject]@{ userAccountControl = 'invalid' }
+        [pscustomobject]@{ userAccountControl = 0 }
+    )
+    $smartRows = @(Invoke-Report SmartcardRequirementReview @{Server='dc01.mylab.dev'})
+    foreach ($bucket in @('FlagSet','FlagClear','Unavailable')) { Assert-Bucket $smartRows Bucket $bucket 1 }
+    Assert-Bucket $smartRows Bucket Malformed 2
+    Assert-Equal ($global:SwpAdLastQuery['Properties'] -join ',') 'userAccountControl' 'Selected UAC property'
+    if ((Get-Content -LiteralPath $script:lastFile -Raw) -match 'private-fixture|262656') { throw 'Raw identity metadata leaked' }
+    $beforeSmart = @(Get-ChildItem -LiteralPath $output).Count
+    $global:SwpAdQueryFailure = $true
+    $smartFailed = $false
+    try { $null = Invoke-Report SmartcardRequirementReview @{Server='dc01.mylab.dev'} }
+    catch { if ($_.Exception.Message -ne 'Synthetic directory query failure') { throw }; $smartFailed = $true }
+    Assert-Equal $smartFailed $true 'Smartcard read failure surfaced'
+    Assert-Equal @(Get-ChildItem -LiteralPath $output).Count $beforeSmart 'No partial CSV'
+    $global:SwpAdQueryFailure = $false
+    $tokens = $null; $parseErrors = $null
+    $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $SourceDirectory 'Export-SwpADSmartcardRequirementReview.ps1'), [ref]$tokens, [ref]$parseErrors)
+    Assert-Equal @($parseErrors).Count 0 'Smartcard report parser'
+    $cmd = @($ast.FindAll({param($n) $n -is [Management.Automation.Language.CommandAst] -and $n.GetCommandName() -match '-AD'}, $true) | ForEach-Object { $_.GetCommandName() })
+    Assert-Equal ($cmd -join ',') 'Get-ADUser' 'Smartcard report read-only'
+    $global:SwpAdUsers = @()
+    $emptySmart = @(Invoke-Report SmartcardRequirementReview @{Server='dc01.mylab.dev'})
+    foreach ($bucket in @('FlagSet','FlagClear','Unavailable','Malformed')) { Assert-Bucket $emptySmart Bucket $bucket 0 }
+    Write-Host 'PASS SmartcardRequirementReview'
     Write-Host 'PASS scope, no-match, no partial file, and rerun checks'
 }
 finally {

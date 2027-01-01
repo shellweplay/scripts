@@ -260,3 +260,7 @@ Dated UTF-8 CSV includes GroupObjectId, ReturnedMemberCount, UserCount, NestedGr
 - [AD approximate logon timestamp review](Export-SwpADLastLogonTimestampReview.ps1): count recent, older and unavailable or invalid replicated timestamp values in an approved OU. [Guide](https://shellweplay.vercel.app/scripts/ad-last-logon-timestamp-review).
 
 Both v1.0.0; Lab validation pending. Offline fixture cases authored; hosted checks required. No live directory access.
+
+### Smart-card requirement review
+
+[Export-SwpADSmartcardRequirementReview.ps1](Export-SwpADSmartcardRequirementReview.ps1) — Count the smart-card-required UAC bit for visible users in an approved OU; no names or raw flags exported. Not proof of actual authentication. Windows PowerShell 5.1, RSAT, delegated reads. [Guide](https://shellweplay.vercel.app/scripts/ad-smartcard-requirement-review). Lab validation pending.
